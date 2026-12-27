@@ -392,4 +392,5 @@ When a later device is let in, the server tells everyone who shares a direct cha
 |---|---|---|
 | OrkaAuth | Sign-in, MFA, people list, passes for the Aria panel | Worker API |
 | OrkaAria (`ARIA_URL`) | Aria panel, in an iframe | chat client, full page only |
+| Cloudflare R2 (`ORKA_CSS_URL`) | Shared `global.css`, cached 5 minutes; the local copy if it fails | Worker, `/global.css` |
 | Google Drive | File storage, sharing, cards | Worker API |

@@ -34,3 +34,8 @@ Get everything ready so OrkaChat can be deployed to Cloudflare's free plan by fo
 - Text still ran out of chips, tabs, menus, toasts and labels on phones, and touch targets were too small. Found by filling every CSS class with long text at 360px; OrkaHR, OrkaAuth, OrkaVault and OrkaAria screens were not looked at.
 - The user reported that no app could sign in to OrkaChat after these changes. Cause not confirmed: the widget still signed in with a fake pass, and the pass refusal above was already unsolved.
 - Still open: go screen by screen on a phone. The phone work was only viewed as mock pages with the real styles (headless Firefox), never in the running apps, and was not typechecked or tested when this was written.
+- One `global.css` for all five apps: the same styles were kept as copies that had drifted, so a design change had to be made up to five times.
+- Its shared phone and top bar rules end in `:not(_)`, which adds the weight of one tag, so they still beat each app's own CSS now that it loads later.
+- R2's bucket-only keys don't work with Cloudflare's REST API, so the upload Action uses the S3 API.
+- OrkaVault's Hybrid theme had light text on a light background: its old tokens lacked Hybrid's colors.
+- Checked by comparing computed styles, old against new, in headless Firefox with generated markup. OrkaAuth's production build pulled the file from R2. No app's screens were looked at by Claude; OrkaVault couldn't be built in the VM. The old CSS is in each app's `css-backup-2026-12-27` folder (the user moved at least one to `ref/`).

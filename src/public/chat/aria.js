@@ -8,6 +8,7 @@ const theme = () => (root.dataset.mode === "hybrid" ? "hybrid" : root.dataset.th
 async function askPass() {
   try {
     const res = await fetch("/auth/aria-pass", { method: "POST" });
+    if (res.status === 401) location.assign("/auth/step-up/return");
     return res.ok ? (await res.json()).pass : "";
   } catch {
     return "";
