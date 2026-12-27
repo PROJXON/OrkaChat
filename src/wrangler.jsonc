@@ -59,7 +59,7 @@
 		{
 			"binding": "DB",
 			"database_name": "orkachat",
-			"database_id": "replace-with-id-from-d1-create",
+			"database_id": "4910eb88-d674-4acc-b6fd-f55f20c79761",
 			"preview_database_id": "local-orkachat",
 			"migrations_dir": "migrations"
 		}
