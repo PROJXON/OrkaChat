@@ -3,6 +3,7 @@ import { alertNotice, alertSettings } from "./alert-settings.js";
 import { ariaPanel } from "./aria.js";
 import { channelAdmin } from "./admin.js";
 import { driveAdmin } from "./admin-drive.js";
+import { peopleAdmin } from "./admin-people.js";
 import { limitsAdmin, logAdmin, reportsAdmin } from "./admin-reports.js";
 import { channelHub, hiddenChats } from "./channels.js";
 import { openChatSettings } from "./chat-settings.js";
@@ -50,7 +51,7 @@ const reports = reportsAdmin(store.userId, () => {
   limits.load();
   log.load();
 });
-const adminCards = byId("admin") ? [reports, limits, channelAdmin(), driveAdmin(store.userId), log] : [];
+const adminCards = byId("admin") ? [reports, limits, peopleAdmin(), channelAdmin(), driveAdmin(store.userId), log] : [];
 const admin = {
   load() {
     for (const card of adminCards) card.load();

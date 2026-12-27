@@ -1,7 +1,7 @@
 import type { Deps } from "../auth/config";
 import { sameOrigin } from "../auth/oauth";
 import { canAdmin, type Check, type Role, startCheck, startEarly } from "../auth/session";
-import { getPerson, listPeople } from "../people";
+import { getPerson, listPeople, syncPeople } from "../people";
 import { failure } from "../route";
 import { isQuiet, saveHidden, saveLevel, saveQuiet } from "./alerts";
 import { channelApi } from "./channel-api";
@@ -82,6 +82,13 @@ async function start(req: Request, deps: Deps, userId: string): Promise<Response
   return Response.json({ conversation: await startDirect(deps.db, userId, otherId) });
 }
 
+async function syncNow(deps: Deps, userId: string, isAdmin: boolean): Promise<Response> {
+  if (!isAdmin) return fail("refused");
+  if (await isTooFast(deps.objects, userId)) return fail("too_fast");
+  if (!(await syncPeople(deps))) return fail("unavailable");
+  return Response.json({ count: (await listPeople(deps.db, "")).length });
+}
+
 async function overview(deps: Deps, userId: string, isAdmin: boolean | Promise<boolean>): Promise<Response> {
   const [conversations, do_not_disturb, warned, is_admin] = await Promise.all([listConversations(deps.db, userId), isQuiet(deps.db, userId), isWarned(deps.db, userId), isAdmin]);
   return Response.json({ conversations, is_admin, do_not_disturb, warned });
@@ -105,6 +112,8 @@ async function answer(req: Request, deps: Deps, userId: string, role: Role, sess
       return live(req, deps, userId, sessionId);
     case "GET /api/people":
       return Response.json({ people: await listPeople(deps.db, userId) });
+    case "POST /api/people/sync":
+      return syncNow(deps, userId, isAdmin);
     case "GET /api/keys":
       return listKeys(deps.db, userId);
     case "GET /api/devices":
