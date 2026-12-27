@@ -11,7 +11,7 @@ export function peopleAdmin() {
     "div",
     { class: "ok-card" },
     el("div", { class: "card-head set-row" }, el("h2", {}, "People"), button),
-    el("p", {}, "People, roles and org groups update from OrkaAuth every 15 minutes. Sync to update them now. Only active accounts with access to OrkaChat are listed."),
+    el("p", {}, "People you give access in OrkaAuth appear within a minute or so. Other changes, like names and org groups, can take 15 minutes. Sync to update everything now."),
     problem,
     done,
   );

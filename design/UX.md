@@ -13,7 +13,7 @@
 | Chat settings | `/#/chat/<id>/settings`; inside the window in the widget | Details, alerts, members, encryption, report, block, leave, delete; group owners set who can add people, channel moderators who can post |
 | Manage members | dialog, people button, 3 dots menu or chat settings | Groups and channels: who has access, add, remove, change roles; moderators also mute and ban; admins also change who can join. View members for everyone else |
 | Channels | `/#/channels`; a dialog in the widget | Search channels the person may join, with icon and description: join, open, leave |
-| Admin | `/#/admin`, owners and admins only | One card per section; reports: review and act; limits: who is suspended, banned or muted, lift; actions taken: the admin log; channels: create, edit name, description, icon and who can join, archive, restore; Drive folders: add, who can see files, remove, flag for folders OrkaChat can't open |
+| Admin | `/#/admin`, owners and admins only | One card per section; reports: review and act; limits: who is suspended, banned or muted, lift; actions taken: the admin log; people: sync from OrkaAuth now; channels: create, edit name, description, icon and who can join, archive, restore; Drive folders: add, who can see files, remove, flag for folders OrkaChat can't open |
 | Unlock | `/`, on a locked device | Confirm with a code, then PIN, another device or start fresh |
 | Docked bar | `/widget`, inside an Orka app | Unread count, conversation list, new conversation, settings, conversation windows |
 | FAQs | `/faq`, Help in the side panel | Answers for everyone signed in, on locked devices too |

@@ -21,7 +21,7 @@ OrkaOS V2, copied unchanged from OrkaAria into `src/public/tokens.css`. Colors l
 - Manage members (`src/public/chat/members.js`): one pop-up for groups and channels, modelled on Google Drive's Share: an add box with chips, people with a role menu each, then General access. While people are being added, only the add box shows.
 - Chat settings (`src/public/chat/chat-settings.js`): a card per topic, like Settings. It replaces the conversation in the main pane, or inside the window in the widget, where the gear switches back and forth.
 - Channel icon picker (`src/public/chat/icon-picker.js`): the preview is the saved picture; drag or arrow keys move it, a slider zooms.
-- Admin page (`#admin` in `src/src/shell.ts`, `src/public/chat/admin.js`, `admin-drive.js`): a card per section, like Settings. The server leaves it out of the page for members. Channels and Drive folders share one picker for who gets access (`rulePicker`), in the wide form dialog.
+- Admin page (`#admin` in `src/src/shell.ts`, `src/public/chat/admin.js`, `admin-drive.js`, `admin-people.js`): a card per section, like Settings. The server leaves it out of the page for members. Channels and Drive folders share one picker for who gets access (`rulePicker`), in the wide form dialog.
 - Avatars show initials; photos are not loaded. Channels with an icon show it as a rounded square. In direct chats a green dot (`.ok-av.online`) means online.
 - Icons: a sprite in `src/src/icons.ts`, taken from OrkaAria's set. The channel icon (hash), the open lock, the folder, the bells, the reply arrow, the crossed-out eye, and the reaction, formatting, mute and ban icons are Lucide's; Aria lacks them.
 

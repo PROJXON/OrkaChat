@@ -1,5 +1,6 @@
 import { inboxOf } from "../chat/objects";
 import { fail, isId, isUuid, isUuidList, parseObject, readBytes } from "../chat/request";
+import { syncPeople } from "../people";
 import type { Deps } from "./config";
 
 const MAX_BYTES = 64 * 1024;
@@ -43,6 +44,7 @@ export async function notice(req: Request, deps: Deps): Promise<Response> {
     if (!isId(user_id)) return fail("invalid");
     await inboxOf(deps.objects, user_id).disconnect(isSessionEnd && isUuidList(session_ids, MAX_SESSIONS) ? session_ids : undefined);
   }
+  if (event.type === "people.changed" && !(await syncPeople(deps))) return fail("unavailable");
   const now = Date.now();
   await deps.db.batch([
     deps.db.prepare("INSERT OR IGNORE INTO notices (id, at) VALUES (?, ?)").bind(id, now),
