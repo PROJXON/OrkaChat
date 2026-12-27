@@ -4,7 +4,7 @@ import { tagFile } from "./drive.js";
 import { openEditor } from "./editor.js";
 import { pickEmoji } from "./emoji-picker.js";
 import { ACCEPTED, fileChips, pickProblem, toDrafts } from "./files.js";
-import { openMentions } from "./mentions.js";
+import { EVERYONE, openMentions } from "./mentions.js";
 import { openMarkdownBox } from "./markdown-box.js";
 import { excerptOf, personName } from "./message-view.js";
 import { joinMarkdown, splitMarkdown } from "./rich.js";
@@ -142,7 +142,8 @@ export function openComposer(store, chat, name, onSent) {
 
   function contentOf({ mentions, reply_to, files }) {
     const { text, format } = read();
-    const named = [...new Map(mentions.map((m) => [m.id, m])).values()].filter((m) => text.includes(`@${m.name}`));
+    const isForAll = !chat.other && /(?:^|\s)@everyone(?![\w-])/.test(editor.read().text);
+    const named = [...new Map([...(isForAll ? [EVERYONE] : []), ...mentions].map((m) => [m.id, m])).values()].filter((m) => text.includes(`@${m.name}`));
     return { text, format, reply_to, mentions: named.slice(0, MAX_MENTIONS), files };
   }
 

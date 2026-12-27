@@ -6,9 +6,9 @@ import type { Person } from "./people";
 export const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const head = ({ attrs = "", view = "list", title = "OrkaChat" } = {}): string =>
-  `<!doctype html><html lang="en" data-theme="light" data-view="${view}"${attrs}><head>` +
+  `<!doctype html><html lang="en" data-kit="lite" data-theme="light" data-view="${view}"${attrs}><head>` +
   '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-  `<title>${title}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/select-pill.css"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/feedback.css">` +
+  `<title>${title}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/global.css"><link rel="stylesheet" href="/unique.css">` +
   '<script src="/ui.js"></script><script src="/tips.js" defer></script></head>';
 
 const themeButton = (theme: string, label: string, name: IconName): string =>
@@ -77,7 +77,7 @@ const profileButton = ({ person: { name } }: Viewer): string =>
   `<button type="button" class="profile-oval" popovertarget="profile" aria-label="Profile: ${esc(name)}"><span class="ok-av" aria-hidden="true">${esc(name.slice(0, 2).toUpperCase())}</span><span class="nm">${esc(name)}</span>${icon("down", "s14")}</button>`;
 
 const profileMenu = ({ person, role, portal }: Viewer): string =>
-  `<div class="ok-menu" id="profile" popover><div class="ok-menu-who"><b>${esc(person.name)}</b><span>${esc(person.email)}</span><span>${ROLES[role]}</span></div><hr>` +
+  `<div class="ok-menu" id="profile" popover><div class="ok-menu-who"><b>${esc(person.name)}</b><span>${esc(person.email)}</span><span>${ROLES[role]}</span></div><div class="menu-theme on-phone">${THEMES}</div><hr>` +
   `${!canAdmin(role) ? "" : `<a href="/#/admin">${icon("admin")}Admin</a>`}<a href="/#/settings">${icon("settings")}Settings</a><hr>` +
   `<div class="ok-menu-kick">OrkaAuth account</div>${ACCOUNT.map(([path, label, name]) => outside(portal, path, label, name)).join("")}<hr>` +
   `<button type="button" role="switch" aria-checked="false" data-pref="system">${icon("sun-moon")}Match system theme</button><button type="button" role="switch" aria-checked="false" data-pref="a11y">${icon("view")}Accessibility mode</button><hr>` +
@@ -101,13 +101,22 @@ function helpLink(page: HelpPage, here?: HelpPage): string {
 const helpCrumb = (page: HelpPage): string =>
   `<nav class="crumb-trail" aria-label="Location"><span class="crumb cur" aria-current="page">${icon(HELP[page][1], "s14")}<span>${HELP[page][0]}</span></span></nav>`;
 
+const phoneTab = (view: string, label: string, name: IconName): string =>
+  `<a href="/#/${view === "list" ? "" : view}" data-tab="${view}"><span class="tab-ico">${icon(name, "s20")}${view === "list" ? '<span class="tab-n" id="tab-unread" hidden></span>' : ""}</span><span class="tab-lbl">${label}</span></a>`;
+
+const phoneTabs = (here?: HelpPage): string =>
+  `<button type="button" class="side-scrim" data-show="" aria-label="Close the menu"></button><nav class="tabbar" aria-label="Main pages">${phoneTab("list", "Chats", "comment")}${phoneTab("channels", "Channels", "channel")}${phoneTab("settings", "Settings", "settings")}` +
+  `<button type="button" data-show="open" data-tab="more" aria-expanded="false"${here ? ' aria-current="page"' : ""}><span class="tab-ico">${icon("more", "s20")}</span><span class="tab-lbl">More</span></button></nav>`;
+
+const PHONE_TOOLS = `<div class="nav-tools on-phone"><button type="button" data-press="aria-open">${ariaMark(20)}Aria</button></div>`;
+
 function shell(viewer: Viewer, main: string, here?: HelpPage): string {
   return (
     `${head(here && { view: "help", title: `${HELP[here][0]} · OrkaChat` })}<body>${SPRITE}<a class="skip" href="#main">Skip to content</a><div class="app">` +
     `<nav class="sidenav" id="side" aria-label="OrkaChat"><div class="brand-mark">${icon("comment", "s24")}<span class="brand-name">Orka<span class="nm2">Chat</span></span>` +
     `<button type="button" class="rail-btn" data-side aria-label="Collapse or expand the side panel">${icon("rail-close")}${icon("rail-open")}</button></div>` +
-    `<div class="chats" id="chats">${here ? CHATS_LINK : ""}</div><div class="sidenav-foot"><div class="nav-group" role="group" aria-label="System"><div class="ok-kicker" aria-hidden="true">System</div>${!canAdmin(viewer.role) ? "" : ADMIN_LINK}<a class="nav-item" id="settings-link" href="/#/settings" aria-label="Settings">${icon("settings")}<span class="lbl">Settings</span></a></div><div class="nav-group" role="group" aria-label="Help"><div class="ok-kicker" aria-hidden="true">Help</div>${helpLink("faq", here)}${viewer.docs ? helpLink("docs", here) : ""}</div>${FOOT}</div></nav>` +
-    `<header class="topnav"><a class="side-open" href="/#/" aria-label="Back to conversations">${icon("left")}</a>${here ? helpCrumb(here) : CRUMBS}<div id="status"></div>` +
+    `<div class="chats" id="chats">${here ? CHATS_LINK : ""}</div><div class="sidenav-foot"><div class="nav-group" role="group" aria-label="System"><div class="ok-kicker" aria-hidden="true">System</div>${!canAdmin(viewer.role) ? "" : ADMIN_LINK}<a class="nav-item in-tabs" id="settings-link" href="/#/settings" aria-label="Settings">${icon("settings")}<span class="lbl">Settings</span></a></div><div class="nav-group" role="group" aria-label="Help"><div class="ok-kicker" aria-hidden="true">Help</div>${helpLink("faq", here)}${viewer.docs ? helpLink("docs", here) : ""}</div>${PHONE_TOOLS}${FOOT}</div></nav>${phoneTabs(here)}` +
+    `<header class="topnav"><span class="phone-brand on-phone">${icon("comment")}<span class="brand-name">Orka<span class="nm2">Chat</span></span></span>${here ? helpCrumb(here) : CRUMBS}<div id="status"></div>` +
     `<div class="top-cluster">${tools(viewer)}${profileButton(viewer)}</div></header>${profileMenu(viewer)}${main}</div>${about(viewer.portal)}<script src="/feedback.js"></script><script type="module" src="${here ? "/help.js" : "/chat/page.js"}"></script></body></html>`
   );
 }
@@ -118,7 +127,6 @@ const settings = ({ person, role, portal }: Viewer): string =>
   `<div class="ok-card"><div class="card-head"><h2>Encrypted messages</h2></div><div class="set-row"><div><b>Recovery PIN</b><small>Brings your messages back on a new device</small></div><button type="button" class="ok-btn sm outlined" id="pin-button" hidden></button></div></div>` +
   `<div class="ok-card" id="alerts"><div class="card-head"><h2>Alerts</h2></div></div>` +
   `<div class="ok-card" id="hidden-chats"><div class="card-head"><h2>Hidden</h2></div></div>` +
-  `<div class="ok-card" id="sharing"><div class="card-head"><h2>Live status</h2></div></div>` +
   `<div class="ok-card" id="devices"><div class="card-head"><h2>Your devices</h2></div></div>` +
   `<div class="ok-card"><div class="card-head"><h2>Account</h2></div><div class="set-row"><div><b>${esc(person.name)}</b><small>${esc(person.email)} · ${ROLES[role]}</small></div>` +
   `<a class="ok-btn sm outlined" href="${esc(portal)}/">Open OrkaAuth</a></div></div></section>`;

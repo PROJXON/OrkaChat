@@ -5,25 +5,20 @@ const TYPING_FOR = 6000;
 const RELOAD_AFTER = 30 * 60_000;
 
 export function openLiveStatus({ chats, userId, messagesOf, learnNames, notify }) {
-  const online = new Set();
+  const statuses = new Map();
   const changes = new Map();
   let asked = new Set();
   let loadedAt = 0;
-
-  function setOnline(id, isOnline) {
-    if (isOnline) online.add(id);
-    else online.delete(id);
-  }
 
   async function load() {
     asked = new Set([...chats.values()].map((c) => c.other?.id));
     changes.clear();
     try {
-      const status = await api("/status");
+      const { people } = await api("/status");
       loadedAt = Date.now();
-      online.clear();
-      for (const id of status.online) online.add(id);
-      for (const [id, isOnline] of changes) setOnline(id, isOnline);
+      statuses.clear();
+      for (const { id, status } of people) statuses.set(id, status);
+      for (const [id, status] of changes) statuses.set(id, status);
       notify();
     } catch (err) {
       console.error("could not check who is online:", err);
@@ -55,7 +50,7 @@ export function openLiveStatus({ chats, userId, messagesOf, learnNames, notify }
   return {
     load,
     loadSeen,
-    isOnline: (chat) => !!chat.other?.active && online.has(chat.other.id),
+    statusOf: (chat) => (chat.other?.active && statuses.get(chat.other.id)) || null,
 
     loadNew() {
       if ([...chats.values()].some((c) => c.other && !asked.has(c.other.id))) load();
@@ -66,9 +61,9 @@ export function openLiveStatus({ chats, userId, messagesOf, learnNames, notify }
       for (const chat of chats.values()) if (chat.seen) loadSeen(chat.id);
     },
 
-    onPresence(id, isOnline) {
-      changes.set(id, isOnline);
-      setOnline(id, isOnline);
+    onPresence(id, status) {
+      changes.set(id, status);
+      statuses.set(id, status);
       for (const chat of chats.values()) if (chat.other?.id === id) notify(chat.id);
     },
 

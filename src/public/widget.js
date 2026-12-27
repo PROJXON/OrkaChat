@@ -7,6 +7,7 @@
   const passUrl = script.dataset.pass;
   const root = document.documentElement;
   const phone = matchMedia("(max-width: 480px)");
+  const small = matchMedia("(max-width: 760px)");
   const wide = matchMedia("(min-width: 1000px)");
   const KEY = "orka.chat";
   const WINDOWS_KEY = "orka.chat.windows";
@@ -16,8 +17,10 @@
   const WINDOW = 320;
   const WINDOW_MINI = 220;
   const BAR = 48;
+  const CIRCLE = 56;
   const GAP = 12;
   const EDGE = 20;
+  const RAIL = 80;
   const ROUND = 14;
   const MAX_WINDOWS = 8;
   let box = null;
@@ -71,7 +74,8 @@
       const top = shown.find((w) => !w.mini);
       const big = open || !!top;
       const full = big && phone.matches;
-      const panel = { right: 0, width: full ? width : Math.min(big ? DOCK : DOCK_MINI, most), mini: !big };
+      if (!big && small.matches) return { side, full, round: true, dock: { right: 0, width: CIRCLE, mini: true }, windows: [] };
+      const panel = { right: 0, width: full ? width : big ? Math.min(DOCK, most) : Math.min(DOCK_MINI, width - side - RAIL), mini: !big };
       return { side: full ? 0 : side, full, dock: top ? null : panel, windows: top ? [{ ...panel, id: top.id }] : [] };
     }
     const dock = { right: 0, width: open ? DOCK : DOCK_MINI, mini: !open };
@@ -99,19 +103,20 @@
 
   function place() {
     if (!box) return;
-    const { side, full, dock, windows: placed } = layout();
+    const { side, full, round, dock, windows: placed } = layout();
     const panels = dock ? [dock, ...placed] : placed;
     const big = panels.some((p) => !p.mini);
     const tall = Math.min(560, innerHeight - 72);
     const width = Math.max(...panels.map((p) => p.right + p.width));
-    const height = big ? tall : BAR;
+    const low = round ? CIRCLE : BAR;
+    const height = big ? tall : low;
     Object.assign(box.style, {
       display: state ? "block" : "none",
       position: "fixed",
       top: "auto",
       left: "auto",
       right: `${side}px`,
-      bottom: "0",
+      bottom: full ? "0" : round ? `calc(${EDGE}px + var(--orka-tabbar, 0px))` : "var(--orka-tabbar, 0px)",
       width: full ? "100%" : `${width}px`,
       height: full ? "100dvh" : `${height}px`,
       pointerEvents: "none",
@@ -125,7 +130,7 @@
       maxWidth: "none",
       border: "0",
       pointerEvents: "auto",
-      clipPath: full ? "none" : `path("${outline(panels, width, height, tall)}")`,
+      clipPath: full ? "none" : round ? "circle(50%)" : `path("${outline(panels, width, height, tall)}")`,
     });
     shades.replaceChildren(
       ...(full ? [] : panels).map((p) => {
@@ -135,8 +140,8 @@
           right: `${p.right}px`,
           bottom: "0",
           width: `${p.width}px`,
-          height: `${p.mini ? BAR : tall}px`,
-          borderRadius: `${ROUND}px ${ROUND}px 0 0`,
+          height: `${p.mini ? low : tall}px`,
+          borderRadius: round ? "50%" : `${ROUND}px ${ROUND}px 0 0`,
           boxShadow: "0 0 0 1px rgba(13,36,64,.12), 0 12px 36px -12px rgba(13,36,64,.45)",
         });
         return shade;

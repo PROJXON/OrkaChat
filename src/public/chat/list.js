@@ -4,6 +4,7 @@ import { summaryOf } from "./entries.js";
 import { memberName } from "./groups.js";
 import { openMenu } from "./message-menu.js";
 import { messageResults } from "./results.js";
+import { showStatus, statusText } from "./status-picker.js";
 
 const NO_NAME = "Conversation";
 
@@ -73,9 +74,9 @@ export function conversationList(store, { onOpen, onNew, onChannels, onSettings 
     }
     const name = nameOf(chat);
     const unread = countText(chat.unread);
-    const isOnline = store.isOnline(chat);
+    const status = store.statusOf(chat);
     showIcon(row.face, chat.id, name, chat.channel?.icon);
-    row.face.classList.toggle("online", isOnline);
+    showStatus(row.face, status);
     row.name.textContent = name;
     row.text.textContent = preview(store, chat);
     row.time.textContent = at ? when(at) : "";
@@ -87,7 +88,7 @@ export function conversationList(store, { onOpen, onNew, onChannels, onSettings 
     row.more.setAttribute("aria-label", `Options for ${name}`);
     row.button.dataset.tip = name;
     row.button.classList.toggle("unread", chat.unread > 0);
-    row.button.setAttribute("aria-label", [name, isOnline ? "online" : "", chat.encrypted === null ? "" : chat.encrypted ? "encrypted" : "not encrypted", chat.alerts === "none" ? "muted" : "", chat.unread ? `${unread} unread` : "", row.text.textContent, row.time.textContent].filter(Boolean).join(", "));
+    row.button.setAttribute("aria-label", [name, statusText(status), chat.encrypted === null ? "" : chat.encrypted ? "encrypted" : "not encrypted", chat.alerts === "none" ? "muted" : "", chat.unread ? `${unread} unread` : "", row.text.textContent, row.time.textContent].filter(Boolean).join(", "));
     if (chat.id === current) row.button.setAttribute("aria-current", "true");
     else row.button.removeAttribute("aria-current");
     return row.node;

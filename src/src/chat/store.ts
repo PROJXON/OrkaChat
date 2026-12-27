@@ -111,6 +111,24 @@ export async function readPage(db: D1Database, conversationId: string, userId: s
   return { messages: "before" in from ? messages.reverse() : messages, last_seq: member.last_seq, more: page.results.length > PAGE };
 }
 
+export async function ownGroups(db: D1Database, userId: string): Promise<string[]> {
+  const { results } = await db.prepare("SELECT value FROM traits WHERE user_id = ? AND kind = 'department'").bind(userId).all<{ value: string }>();
+  return results.map((r) => r.value);
+}
+
+export async function groupsIn(db: D1Database, conversationId: string, userId: string): Promise<{ name: string; people: number }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.value AS name, COUNT(*) AS people FROM ${ACTIVE_MEMBERS}
+       JOIN traits t ON t.user_id = m.user_id AND t.kind = 'department'
+       WHERE m.conversation_id = ?1 AND m.user_id <> ?2 AND ${isMember("?1", "?2")}
+       GROUP BY t.value ORDER BY t.value COLLATE NOCASE`,
+    )
+    .bind(conversationId, userId)
+    .all<{ name: string; people: number }>();
+  return results;
+}
+
 export async function listMembers(db: D1Database, conversationId: string, userId: string): Promise<{ id: string; name: string }[]> {
   const { results } = await db
     .prepare(

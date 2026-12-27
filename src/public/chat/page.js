@@ -9,14 +9,14 @@ import { channelHub, hiddenChats } from "./channels.js";
 import { openChatSettings } from "./chat-settings.js";
 import { openConversation } from "./conversation.js";
 import { deviceList } from "./devices.js";
-import { el } from "./dom.js";
+import { countText, el } from "./dom.js";
 import { newGroup } from "./group-dialogs.js";
 import { conversationList, nameOf } from "./list.js";
 import { findPerson } from "./people.js";
 import { warningNotice } from "./safety.js";
-import { statusSetting } from "./sharing.js";
 import { onSignOut } from "./sign-out.js";
 import { connectionStatus, endedCard, hasEnded } from "./status.js";
+import { statusPicker } from "./status-picker.js";
 import { openStore } from "./store.js";
 import { unlockView } from "./unlock.js";
 
@@ -58,14 +58,7 @@ const admin = {
     for (const card of adminCards) card.load();
   },
 };
-const sharing = statusSetting();
-const settings = {
-  load() {
-    sharing.load();
-    devices.load();
-  },
-};
-const pages = { "#/channels": ["channels", hub], "#/settings": ["settings", settings], ...(adminCards.length && { "#/admin": ["admin", admin] }) };
+const pages = { "#/channels": ["channels", hub], "#/settings": ["settings", devices], ...(adminCards.length && { "#/admin": ["admin", admin] }) };
 const unconfirmed =location.hash === "#/unconfirmed";
 let conversation = null;
 let unlocking = null;
@@ -109,11 +102,18 @@ function show(view) {
     if (view === name) byId(`${name}-link`).setAttribute("aria-current", "page");
     else byId(`${name}-link`).removeAttribute("aria-current");
   }
+  for (const tab of document.querySelectorAll(".tabbar [data-tab]")) {
+    const own = ["list", "channels", "settings"].includes(view) ? view : "more";
+    if (tab.dataset.tab === own) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
   showCrumbs();
 }
 
 function showCrumbs() {
   const { view } = root.dataset;
+  byId("tab-unread").textContent = countText(store.unread);
+  byId("tab-unread").hidden = !store.unread;
   const chat = view === "chat" && store.chats.get(CHAT.exec(location.hash)?.[1]);
   const [page, pageIcon] = CRUMBS[view] ?? CRUMBS.list;
   const chatIcon = chat && (chat.channel ? "channel" : chat.group ? "people" : "comment");
@@ -169,11 +169,10 @@ function changed() {
   if (!conversation && CHAT.test(location.hash)) route();
 }
 
-byId("chats").append(lockedNotice(store), warningNotice(store), accountNotice(store), alertNotice(false), list.node);
+byId("chats").append(statusPicker(store), lockedNotice(store), warningNotice(store), accountNotice(store), alertNotice(false), list.node);
 byId("alerts").append(alertSettings(store));
 byId("channels").append(hub.node);
 byId("hidden-chats").append(hiddenChats(store));
-byId("sharing").append(sharing.node);
 byId("devices").append(devices.node);
 for (const card of adminCards) byId("admin").append(card.node);
 byId("pin-button").addEventListener("click", () => pinDialog(store));

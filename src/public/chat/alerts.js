@@ -47,7 +47,7 @@ function chime() {
   }
 }
 
-export function openAlerts({ chats, userId, isQuiet, onOpen }) {
+export function openAlerts({ chats, userId, isMe, isQuiet, onOpen }) {
   const shown = new Map();
   let opening = null;
 
@@ -72,7 +72,7 @@ export function openAlerts({ chats, userId, isQuiet, onOpen }) {
     return true;
   }
 
-  const namesMe = ({ content }) => !!content?.mentions.some((m) => m.id === userId);
+  const namesMe = ({ content }) => !!content?.mentions.some(isMe);
 
   function isWanted(chat, { id, seq }) {
     const entry = chat.entries.get(id);

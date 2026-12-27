@@ -21,7 +21,10 @@ export type LiveEvent =
   | { type: "read"; conversation_id: string; read_seq: number; unread: number }
   | { type: "seen"; conversation_id: string; user_id: string; read_seq: number; from_seq: number }
   | { type: "typing"; conversation_id: string; user_id: string }
-  | { type: "presence"; user_id: string; online: boolean };
+  | { type: "presence"; user_id: string; status: Status | null };
+
+export const STATUSES = ["available", "busy", "dnd", "away", "offline"] as const;
+export type Status = (typeof STATUSES)[number];
 
 export interface Draft {
   id: string;

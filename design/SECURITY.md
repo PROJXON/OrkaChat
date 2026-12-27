@@ -31,8 +31,8 @@ The server is trusted to deliver messages, enforce membership and serve honest c
 | Who is in the chat, chat name, roles | Yes | Yes |
 | Who sent something, when, and its size | Yes | Yes |
 | Who edited or reacted to which message, and when | Yes | Yes |
-| Online, typing, read position | Yes | Yes |
-| Alert settings: Do not disturb, muted, mentions only | Yes | Yes |
+| Online, chosen status, typing, read position | Yes | Yes |
+| Alert settings: muted, mentions only | Yes | Yes |
 | Uploaded file name and content | No | Yes, and so can Google |
 | Uploaded file size, time and uploader | Yes | Yes |
 | Tagged or pasted Drive files | Yes, which file and who looked it up | Yes |

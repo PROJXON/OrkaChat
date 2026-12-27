@@ -38,8 +38,9 @@ erDiagram
     string name
     string photo_url "optional"
     boolean active "can open OrkaChat"
-    boolean status_hidden "online, typing and reads not sent"
-    boolean do_not_disturb "no alerts on any device"
+    string status "available, busy, dnd (no alerts) or away"
+    boolean status_hidden "appears offline: online, typing and reads not sent"
+    boolean do_not_disturb "unused, replaced by status"
     datetime suspended_at "empty unless an admin suspended them"
     datetime warned_at "empty once they dismiss the warning"
   }
@@ -240,7 +241,7 @@ erDiagram
     string value
   }
 ```
-`MESSAGE.encrypted` is set per message and never changes, so both kinds sit in one timeline when a chat is switched. Encrypted bodies hold the text, reply target, mentions, formatting and file keys together. The text itself stays plain; formatting is a list of types with start and end positions in it. A `markdown` range marks raw Markdown, always the last part of the text, which the browser formats when showing it.
+`MESSAGE.encrypted` is set per message and never changes, so both kinds sit in one timeline when a chat is switched. Encrypted bodies hold the text, reply target, mentions, formatting and file keys together. The text itself stays plain; formatting is a list of types with start and end positions in it. A `markdown` range marks raw Markdown, always the last part of the text, which the browser formats when showing it. A mention is a person's ID and name, or a marker: `everyone`, or `group:<org group name>`. The chat list request brings the user's own org groups, and the browser uses them to decide whether a marker means its user. `GET /api/conversations/<id>/org-groups` lists the org groups of the chat's other members, with counts, for the @ list.
 
 `seq` never changes and sets the order. Every send, edit, reaction or delete takes the next number from `last_seq` and stores it as `change_seq`, so a client that asks for changes after its last number also learns of edits, reactions and deletions. Deleting empties `body`, removes the reactions and keeps the row.
 

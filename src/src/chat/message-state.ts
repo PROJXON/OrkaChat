@@ -32,8 +32,10 @@ export interface Chat {
   recipients: Recipient[];
 }
 
+const isShared = ({ id, name }: Details["mentions"][number]): boolean => (id === "everyone" && name === "everyone") || id === `group:${name}`;
+
 export const detailsOf = ({ details }: Draft, { recipients }: State, files: Details["files"]): string | null =>
-  details && JSON.stringify({ ...details, mentions: details.mentions.filter((m) => recipients.some((r) => r.user_id === m.id)), files });
+  details && JSON.stringify({ ...details, mentions: details.mentions.filter((m) => isShared(m) || recipients.some((r) => r.user_id === m.id)), files });
 
 export const canPostIn = (state: State, isAdmin: boolean): boolean => !state.read_only || isAdmin || state.moderator;
 

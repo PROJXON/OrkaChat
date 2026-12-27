@@ -6,9 +6,9 @@
 ## Screens
 | Screen | Route | Purpose |
 |---|---|---|
-| Home | `/` | Conversation list, search names and messages, new conversation |
+| Home | `/` | Your status, conversation list, search names and messages, new conversation |
 | Conversation | `/#/chat/<id>` | Read, send, reply to, react to, edit and delete messages, send and preview files |
-| Settings | `/#/settings`; a dialog in the widget, without theme and account | Theme, recovery PIN, alerts, sound, Do not disturb, hidden chats, hide my status, devices and account |
+| Settings | `/#/settings`; a dialog in the widget, without theme and account | Theme, recovery PIN, alerts, sound, hidden chats, devices and account |
 | Encryption info | dialog, lock button in any conversation | What is protected, what the server sees, verify the person, turn encryption on or off |
 | Chat settings | `/#/chat/<id>/settings`; inside the window in the widget | Details, alerts, members, encryption, report, block, leave, delete; group owners set who can add people, channel moderators who can post |
 | Manage members | dialog, people button, 3 dots menu or chat settings | Groups and channels: who has access, add, remove, change roles; moderators also mute and ban; admins also change who can join. View members for everyone else |
@@ -16,7 +16,7 @@
 | Admin | `/#/admin`, owners and admins only | One card per section; reports: review and act; limits: who is suspended, banned or muted, lift; actions taken: the admin log; people: sync from OrkaAuth now; channels: create, edit name, description, icon and who can join, archive, restore; Drive folders: add, who can see files, remove, flag for folders OrkaChat can't open |
 | Unlock | `/#/unlock`, on a locked device | Unlock from OrkaChat's other address, or confirm with a code, then PIN, another device or start fresh |
 | Link | `/link`, small window opened by Unlock | Approves the other address, then closes |
-| Docked bar | `/widget`, inside an Orka app | Unread count, conversation list, new conversation, settings, conversation windows |
+| Docked bar | `/widget`, inside an Orka app | Unread count, your status, conversation list, new conversation, settings, conversation windows |
 | FAQs | `/faq`, Help in the side panel | Answers for everyone signed in, on locked devices too |
 | Developer docs | `/docs`, Help in the side panel | How to add team chat to an app; only for Dev, admins and owners |
 
@@ -32,8 +32,8 @@
 - Remove a device: Settings -> Your devices -> Remove -> confirm. That device goes to Unlock.
 - Verify a person: lock button, or Verify in the key change alert -> compare the code by voice or in person -> The codes match. The lock becomes a shield until the person adds a device.
 - Turn encryption off in a direct chat: lock button or chat settings -> Ask to turn it off -> the other person sees the request in the chat -> Turn off or Keep encryption. Turning it on, and any change in a group or channel, takes effect after one confirmation. Every change leaves a notice in the chat.
-- Ask Aria: Aria button in the full page's top bar -> panel <-> round corner button -> closed. The state is kept when the page reloads. Without `ARIA_URL` the button says Aria is coming soon.
-- Feedback: side panel footer -> pick a kind -> fill in the form -> Send checks it and says sending is coming soon. Nothing is stored.
+- Ask Aria: Aria button in the full page's top bar (on phones, in More) -> panel <-> round corner button -> closed. The state is kept when the page reloads. Without `ARIA_URL` the button says Aria is coming soon.
+- Feedback: side panel footer (on phones, More) -> pick a kind -> fill in the form -> Send checks it and says sending is coming soon. Nothing is stored.
 - Sign out: profile menu -> OrkaAuth's My apps.
 - Start a conversation: New conversation -> find a person -> Conversation (the existing one if there is one).
 - Start a group: New conversation -> New group -> name, history choice, people -> Conversation.
@@ -55,11 +55,12 @@
 - Tag a Drive file or folder: type @ and its name, or use the folder button in the message box, every chat -> choose -> its link is added to the text. Tagged and pasted links show a card with name, type, owner and Open to people who can see the file; others see only the link.
 - Attach files: paperclip in the message box -> choose files -> send, with or without text. Each file shows as a card with Download, plus Preview for PDF, CSV, PNG and JPG. Files sent while encryption is off also preview Word and Excel. While it stays off, people with Drive access also get Open in Drive, and Edit in Google's editor for Word and Excel, both in a new tab.
 - Choose who can join a channel or see a Drive folder: Admin -> Edit -> Everyone, or Specific people -> search org groups, roles and apps in one list -> Save.
-- Mention: type @ -> choose a member, listed above Drive files. The person named sees the message highlighted.
+- Mention: type @ -> choose a member, everyone or an org group (the last two in groups and channels only), listed above Drive files. `@everyone` also works typed in full. Those named see the message highlighted and get a mention alert unless the chat is muted.
 - Edit: More -> Edit -> change the text in the message box -> Save. Escape or Cancel brings the unsent draft back.
 - Failed message: stays in the conversation with Try again and Discard. It is lost if the page closes.
 - Reading: messages count as read when the conversation is on screen and scrolled to the end. The sender sees "Seen", or up to two names and a count in groups and channels, under their newest message that someone has read.
 - Turn on alerts: Turn on in the notice above the list, or in Settings -> the browser asks. In the widget both link to Settings on the full page. Not now hides the notice in that browser.
 - Alerts: a new message in a chat not being read -> one browser alert and sound -> choose it to open the chat. It goes away once the chat is read.
 - Mute or mentions only: chat settings -> Alerts. A muted chat keeps its own unread count but leaves the total.
-- Hide my status: Settings -> Hide. Others no longer get the person's online dot, typing or read receipts; the person still sees theirs. Receipts already on someone's screen stay until they reopen the chat.
+- Set your status: status button above the list -> Available, Busy, Do not disturb, Away or Appear offline. It applies on every device and stays until changed. People with a direct chat see its color while the person is online. Do not disturb also stops alerts and sound; unread counts still show.
+- Appear offline: others no longer get the person's status dot, typing or read receipts; the person still sees theirs. Receipts already on someone's screen stay until they reopen the chat.

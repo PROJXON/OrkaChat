@@ -9,6 +9,7 @@ import { confirmDelete, openMenu } from "./message-menu.js";
 import { messageRow, noticeRow, pendingRow, personName, securedLine, seenText, typingText } from "./message-view.js";
 import { canModerate, isMuted, postingBlock } from "./moderation.js";
 import { reportDialog } from "./safety.js";
+import { showStatus, statusText } from "./status-picker.js";
 import { openAsk, switchText } from "./switching.js";
 
 const NEAR_BOTTOM = 80;
@@ -39,11 +40,12 @@ export function openConversation(parent, store, id, { focused = true, onSettings
   const members = shared && el("button", { type: "button", class: "iconbtn info", "aria-label": "Members", "data-tip": "Members", click: () => manageMembers(node, store, chat) }, icon("people"));
   const settings = el("button", { type: "button", class: "iconbtn info", "aria-label": "Chat settings", "data-tip": "Chat settings", click: onSettings }, icon("settings"));
   const title = el("h1", {}, name);
+  const back = el("a", { class: "iconbtn on-phone", href: "/#/", "aria-label": "Back to conversations" }, icon("left"));
   const face = avatar(name);
   const presence = el("span", { class: "ok-sr" });
   const typing = el("p", { class: "typing", "aria-live": "polite" });
   const secured = securedLine();
-  const node = el("section", { class: "chat", "aria-label": `Conversation with ${name}` }, el("header", { class: "chat-head" }, face, title, presence, members, about.node, settings), secured, thread, el("div", { class: "composer-wrap" }, typing, composer.node, gone));
+  const node = el("section", { class: "chat", "aria-label": `Conversation with ${name}` }, el("header", { class: "chat-head" }, back, face, title, presence, members, about.node, settings), secured, thread, el("div", { class: "composer-wrap" }, typing, composer.node, gone));
 
   function cached(key, sources, make) {
     const old = cache.get(key);
@@ -118,7 +120,7 @@ export function openConversation(parent, store, id, { focused = true, onSettings
     const canReply = canPost();
     const hasMenu = canDelete(entry) || canReport(entry);
     const inDrive = chat.in_drive && chat.encrypted === false;
-    const sources = [entry, quote, active, canReply, hasMenu, personName(store, chat, entry.message.sender_id), inDrive];
+    const sources = [entry, quote, active, canReply, hasMenu, personName(store, chat, entry.message.sender_id), inDrive, !!entry.content?.mentions.some(store.isMe)];
     return cached(entry.message.id, sources, () => {
       const files = fileList(node, id, entry.content?.files ?? [], inDrive);
       const cards = driveCards(store.userId, entry.content?.text ?? "", () => stick && toBottom());
@@ -187,9 +189,9 @@ export function openConversation(parent, store, id, { focused = true, onSettings
     awaitUnmute();
     title.textContent = nameOf(chat);
     showIcon(face, id, nameOf(chat), chat.channel?.icon);
-    const isOnline = store.isOnline(chat);
-    face.classList.toggle("online", isOnline);
-    presence.textContent = isOnline ? "Online" : "";
+    const status = store.statusOf(chat);
+    showStatus(face, status);
+    presence.textContent = statusText(status);
     const typed = active ? typingText(store, chat) : "";
     if (typing.textContent !== typed) typing.textContent = typed;
     about.render();

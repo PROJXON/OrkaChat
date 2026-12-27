@@ -11,8 +11,8 @@ const code = (label: string, text: string): string =>
   `<pre tabindex="0"><code>${esc(text)}</code></pre></figure>`;
 
 const grid = (heads: readonly string[], rows: readonly (readonly string[])[]): string =>
-  `<div class="ok-wrapx"><table class="ok-table"><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>` +
-  `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  `<div class="ok-wrapx"><table class="ok-table ok-cards is-text"><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>` +
+  `<tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td data-label="${heads[i]}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 
 export const sections = (chat: string): readonly Section[] => [
   {

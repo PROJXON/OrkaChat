@@ -1,6 +1,6 @@
 import type { Deps } from "../auth/config";
 import { ACTIVE_MEMBERS, blockedIn, DIRECT_PAIRS, isMember } from "./access";
-import { type ChatObjects, inboxOf, isTooFast, tell } from "./objects";
+import { type ChatObjects, inboxOf, isTooFast, type Status, STATUSES, tell } from "./objects";
 import { fail, readJson } from "./request";
 
 interface Position {
@@ -8,50 +8,57 @@ interface Position {
   from_seq: number;
 }
 
+const STATUS = "CASE u.status_hidden WHEN 1 THEN 'offline' ELSE u.status END";
+
 const CONTACTS = `
-  SELECT u.id, u.status_hidden FROM ${DIRECT_PAIRS}
+  SELECT u.id, ${STATUS} AS status FROM ${DIRECT_PAIRS}
   JOIN users u ON u.id = o.user_id
   WHERE m.user_id = ? AND u.active = 1 AND NOT ${blockedIn("c", "m.user_id")}`;
 
-const isHidden = async (db: D1Database, userId: string): Promise<boolean> =>
-  !!(await db.prepare("SELECT status_hidden FROM users WHERE id = ?").bind(userId).first<number>("status_hidden"));
+export const statusOf = async (db: D1Database, userId: string): Promise<Status> =>
+  (await db.prepare(`SELECT ${STATUS} AS status FROM users u WHERE u.id = ?`).bind(userId).first<Status>("status")) ?? "available";
 
-const contactsOf = async (db: D1Database, userId: string) => (await db.prepare(CONTACTS).bind(userId).all<{ id: string; status_hidden: number }>()).results;
+const contactsOf = async (db: D1Database, userId: string) => (await db.prepare(CONTACTS).bind(userId).all<{ id: string; status: Status }>()).results;
 
-async function tellContacts(db: D1Database, objects: ChatObjects, userId: string, online: boolean): Promise<void> {
+async function tellContacts(db: D1Database, objects: ChatObjects, userId: string, status: Status | null): Promise<void> {
   const contacts = await contactsOf(db, userId);
   await tell(
     objects,
     contacts.map((c) => c.id),
-    { type: "presence", user_id: userId, online },
+    { type: "presence", user_id: userId, status },
   );
 }
 
 export async function announceOnline(db: D1Database, objects: ChatObjects, userId: string, online: boolean): Promise<void> {
-  if (!(await isHidden(db, userId))) await tellContacts(db, objects, userId, online);
+  const status = await statusOf(db, userId);
+  if (status !== "offline") await tellContacts(db, objects, userId, online ? status : null);
 }
 
 async function readStatus({ db, objects }: Deps, userId: string): Promise<Response> {
-  const [hidden, contacts] = await Promise.all([isHidden(db, userId), contactsOf(db, userId)]);
-  const visible = contacts.filter((c) => !c.status_hidden);
+  const visible = (await contactsOf(db, userId)).filter((c) => c.status !== "offline");
   const states = await Promise.allSettled(visible.map((c) => inboxOf(objects, c.id).isOnline()));
   const online = visible.filter((_, i) => {
     const state = states[i];
     return state?.status === "fulfilled" && state.value;
   });
-  return Response.json({ hidden, online: online.map((c) => c.id) });
+  return Response.json({ people: online });
 }
 
 async function saveStatus(req: Request, { db, objects }: Deps, userId: string): Promise<Response> {
   const input = await readJson(req);
   if (input instanceof Response) return input;
-  const { hidden } = input;
-  if (typeof hidden !== "boolean") return fail("invalid");
+  const status = STATUSES.find((s) => s === input.status);
+  if (!status) return fail("invalid");
   const inbox = inboxOf(objects, userId);
   if (!(await inbox.takeSend())) return fail("too_fast");
-  await db.prepare("UPDATE users SET status_hidden = ? WHERE id = ?").bind(hidden ? 1 : 0, userId).run();
-  await tellContacts(db, objects, userId, !hidden && (await inbox.isOnline()));
-  return Response.json({ hidden });
+  const hidden = status === "offline";
+  await db
+    .prepare("UPDATE users SET status_hidden = ?, status = ? WHERE id = ?")
+    .bind(hidden ? 1 : 0, hidden ? "available" : status, userId)
+    .run();
+  await tell(objects, [userId], { type: "alerts" });
+  await tellContacts(db, objects, userId, !hidden && (await inbox.isOnline()) ? status : null);
+  return Response.json({ status });
 }
 
 export async function statusApi(req: Request, deps: Deps, userId: string): Promise<Response> {
@@ -91,7 +98,7 @@ export async function reads({ db }: Deps, userId: string, conversationId: string
 }
 
 export async function announceRead({ db, objects }: Deps, userId: string, conversationId: string, was: Position, read_seq: number): Promise<void> {
-  if (read_seq <= was.read_seq || (await isHidden(db, userId))) return;
+  if (read_seq <= was.read_seq || (await statusOf(db, userId)) === "offline") return;
   const { results } = await db
     .prepare(
       `SELECT DISTINCT x.sender_id FROM messages x

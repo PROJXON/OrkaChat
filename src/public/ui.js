@@ -59,7 +59,26 @@
   systemDark.addEventListener("change", apply);
   document.addEventListener("DOMContentLoaded", apply);
 
+  function sheet(name) {
+    if (name) root.dataset.sheet = name;
+    else delete root.dataset.sheet;
+    document.querySelector('.tabbar [data-show="open"]')?.setAttribute("aria-expanded", String(name === "open"));
+    if (!name) return;
+    const foot = document.querySelector(".sidenav-foot");
+    foot.tabIndex = -1;
+    foot.focus();
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && root.dataset.sheet && !document.querySelector("dialog[open],:popover-open")) sheet("");
+  });
+
   document.addEventListener("click", (e) => {
+    const shown = e.target.closest("[data-show]");
+    if (shown) return sheet(shown.dataset.show === root.dataset.sheet ? "" : shown.dataset.show);
+    if (root.dataset.sheet && e.target.closest(".sidenav-foot :is(a,button),.tabbar a")) sheet("");
+    const pressed = e.target.closest("[data-press]");
+    if (pressed) return document.getElementById(pressed.dataset.press).click();
     const t = e.target.closest("[data-side],[data-theme-set],[data-pref],[data-soon],[data-open]");
     if (!t) return;
     if (t.dataset.soon) return soon(t.dataset.soon);

@@ -89,8 +89,8 @@ export async function saveBlock(req: Request, { db, objects }: Deps, userId: str
     .run();
   await conversationOf(objects, conversationId).forget();
   if (blocked) {
-    await tell(objects, [otherId], { type: "presence", user_id: userId, online: false });
-    await tell(objects, [userId], { type: "presence", user_id: otherId, online: false });
+    await tell(objects, [otherId], { type: "presence", user_id: userId, status: null });
+    await tell(objects, [userId], { type: "presence", user_id: otherId, status: null });
   }
   await tell(objects, [userId], { type: "alerts" });
   return Response.json({ blocked });

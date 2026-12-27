@@ -3,6 +3,7 @@ import { sweepTrash } from "./chat/chat-removal";
 import { sweepFiles } from "./chat/files";
 import { checkAccess } from "./chat/sharing";
 import type { Env } from "./env";
+import { type CssEnv, globalCss } from "./global-css";
 import { syncPeople } from "./people";
 import { depsOf, failure, route } from "./route";
 import { secured } from "./security";
@@ -22,6 +23,8 @@ function openerPolicy(pathname: string, cfg: Config | null): string {
 
 export default {
   async fetch(req, env): Promise<Response> {
+    const css = await globalCss(req, env);
+    if (css) return css;
     const url = new URL(req.url);
     let cfg: Config | null = null;
     let res: Response;
@@ -45,4 +48,4 @@ export default {
       await sweepTrash(deps.db, deps.cfg);
     }
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env & CssEnv>;

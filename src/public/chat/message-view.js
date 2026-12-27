@@ -45,10 +45,10 @@ export function typingText(store, chat) {
 
 export const excerptOf = (entry) => (entry.content ? summaryOf(entry.content) : UNREADABLE).slice(0, EXCERPT);
 
-function withMentions(text, mentions, userId) {
+function withMentions(text, mentions, isMe) {
   if (!mentions.length) return [text];
   const names = [...new Set(mentions.map((m) => m.name))].sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const mine = new Set(mentions.filter((m) => m.id === userId).map((m) => `@${m.name}`));
+  const mine = new Set(mentions.filter(isMe).map((m) => `@${m.name}`));
   return text.split(new RegExp(`(@(?:${names.join("|")}))`)).map((part, i) => (i % 2 ? el("span", { class: `mention${mine.has(part) ? " you" : ""}` }, part) : part));
 }
 
@@ -107,7 +107,7 @@ export function messageRow(store, chat, entry, { quote, files, cards, active, ca
   const shared = chat.group || chat.channel;
   const name = personName(store, chat, message.sender_id);
   const from = shared && !mine ? el("b", { class: "from" }, name) : el("span", { class: "ok-sr" }, `${name}: `);
-  const plain = (piece) => withLinks(piece).flatMap((part) => (typeof part === "string" ? withMentions(part, content.mentions, store.userId) : part));
+  const plain = (piece) => withLinks(piece).flatMap((part) => (typeof part === "string" ? withMentions(part, content.mentions, store.isMe) : part));
   const text = !content ? [el("p", {}, retry ? "This message can't be read yet" : UNREADABLE)] : content.text ? richText(content, plain) : [];
   const isNamed = !mine && text.some((block) => block.querySelector(".mention.you"));
   const bubble = el(

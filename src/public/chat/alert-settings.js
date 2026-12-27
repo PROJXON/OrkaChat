@@ -59,47 +59,20 @@ export function alertSettings(store, inWidget = false) {
   const state = el("small");
   const turnOn = turnOnControl(inWidget);
   const sound = check("Play", hasSound());
-  const quiet = check("On");
-  const problem = errorLine();
-  let saving = false;
 
   sound.input.setAttribute("aria-label", "Play a sound");
   sound.input.addEventListener("change", () => setSound(sound.input.checked));
-  quiet.input.setAttribute("aria-label", "Do not disturb");
-  quiet.input.addEventListener("change", async () => {
-    saving = true;
-    quiet.input.disabled = true;
-    showError(problem, "");
-    try {
-      await store.setQuiet(quiet.input.checked);
-    } catch (err) {
-      console.error("could not save Do not disturb:", err);
-      showError(problem, "The change couldn't be saved. Try again.");
-    }
-    saving = false;
-    render();
-  });
-
-  function render() {
-    if (saving) return;
-    quiet.input.disabled = !store.ready;
-    quiet.input.checked = store.isQuiet;
-  }
 
   onPermission(() => {
     const isOffered = canTurnOn(permission(), inWidget);
     state.textContent = STATES[isOffered ? "default" : permission()];
     turnOn.hidden = !isOffered;
   });
-  store.subscribe((changed) => changed === null && render());
-  render();
   return el(
     "div",
     { class: "devices" },
     row("Browser alerts", state, turnOn),
     row("Sound", el("small", {}, "Saved in this browser"), sound.node),
-    row("Do not disturb", el("small", {}, "No alerts or sound on any of your devices. Unread counts still show."), quiet.node),
-    problem,
   );
 }
 

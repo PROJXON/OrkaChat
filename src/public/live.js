@@ -73,11 +73,11 @@ export function connectLive({ onStatus, onConversations, onMessages, onRead, onD
   }
 
   async function listOnce() {
-    const { conversations, is_admin, do_not_disturb, warned } = await api("/conversations");
+    const { conversations, is_admin, status, warned, org_groups } = await api("/conversations");
     if (stopped) return;
     const behind = conversations.filter((c) => positions.get(c.id) < c.last_seq);
     for (const c of conversations) if (!positions.has(c.id)) positions.set(c.id, c.last_seq);
-    onConversations(conversations, is_admin, do_not_disturb, warned);
+    onConversations(conversations, is_admin, status, warned, org_groups);
     for (const c of behind) await catchUp(c.id);
   }
 
@@ -157,7 +157,7 @@ export function connectLive({ onStatus, onConversations, onMessages, onRead, onD
     if (event.type === "read") return onRead(id, { read_seq: event.read_seq, unread: event.unread });
     if (event.type === "seen") return onSeen(id, event);
     if (event.type === "typing") return onTyping(id, event.user_id);
-    if (event.type === "presence") return onPresence(event.user_id, event.online);
+    if (event.type === "presence") return onPresence(event.user_id, event.status);
     if (event.type === "devices") return onDevices();
     if (event.type === "keys") return onKeys();
     if (event.type === "alerts") return void refresh().catch((err) => failed(ws, err));

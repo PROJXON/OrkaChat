@@ -4,6 +4,7 @@ import { avatar, countText, el, icon, showIcon } from "./dom.js";
 import { encryptionButton, encryptionDialog } from "./encryption.js";
 import { nameOf } from "./list.js";
 import { connectionStatus } from "./status.js";
+import { showStatus, statusText } from "./status-picker.js";
 
 export function size(node, { right, width, mini }) {
   node.style.setProperty("--right", right);
@@ -45,9 +46,9 @@ export function chatWindow(store, id, ask) {
     about.render();
     title.textContent = nameOf(chat);
     showIcon(face, id, nameOf(chat), chat.channel?.icon);
-    const isOnline = store.isOnline(chat);
-    face.classList.toggle("online", isOnline);
-    toggle.setAttribute("aria-label", [nameOf(chat), isOnline && "online", chat.unread > 0 && `${text} unread`].filter(Boolean).join(", "));
+    const status = store.statusOf(chat);
+    showStatus(face, status);
+    toggle.setAttribute("aria-label", [nameOf(chat), statusText(status), chat.unread > 0 && `${text} unread`].filter(Boolean).join(", "));
   }
 
   function showChat(focused = true) {

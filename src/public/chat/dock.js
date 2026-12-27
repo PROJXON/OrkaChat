@@ -7,6 +7,7 @@ import { conversationList } from "./list.js";
 import { findPerson } from "./people.js";
 import { warningNotice } from "./safety.js";
 import { connectionStatus, endedCard, hasEnded } from "./status.js";
+import { statusPicker } from "./status-picker.js";
 import { openStore } from "./store.js";
 import { widgetSettings } from "./widget-settings.js";
 import { chatWindow, size } from "./window.js";
@@ -85,7 +86,7 @@ function start(user) {
     tell("started");
   }
 
-  const main = [lockedNotice(store, { target: "_blank", rel: "noopener" }), warningNotice(store), accountNotice(store), alertNotice(true), list.node];
+  const main = [statusPicker(store), lockedNotice(store, { target: "_blank", rel: "noopener" }), warningNotice(store), accountNotice(store), alertNotice(true), list.node];
 
   function guard() {
     gear.hidden = !!store.account?.locked;

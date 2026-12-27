@@ -16,7 +16,9 @@
 		}
 	},
 	"assets": {
-		"directory": "public"
+		"directory": "public",
+		"binding": "ASSETS",
+		"run_worker_first": ["/global.css"]
 	},
 	"triggers": {
 		"crons": [

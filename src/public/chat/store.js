@@ -8,6 +8,7 @@ import { messagesOf, newest, openEntries } from "./entries.js";
 import { openFeed } from "./feed.js";
 import { openGroups } from "./groups.js";
 import { openLiveStatus } from "./live-status.js";
+import { EVERYONE, groupTag, isMentioned } from "./mentions.js";
 import { openOutbox } from "./outbox.js";
 import { loadPeople } from "./people.js";
 import { openSearch } from "./search.js";
@@ -22,8 +23,9 @@ export function openStore(userId, onOpen) {
   let status = "connecting";
   let ready = false;
   let isAdmin = false;
-  let isQuiet = false;
+  let myStatus = null;
   let isWarned = false;
+  let orgGroups = new Set();
   let opening = null;
   const names = new Map([[userId, "You"]]);
   let learning = Promise.resolve();
@@ -68,7 +70,9 @@ export function openStore(userId, onOpen) {
 
   const liveStatus = openLiveStatus({ chats, userId, messagesOf, learnNames, notify });
 
-  const alerts = openAlerts({ chats, userId, isQuiet: () => isQuiet, onOpen });
+  const isMe = (mention) => isMentioned(mention, userId, orgGroups);
+
+  const alerts = openAlerts({ chats, userId, isMe, isQuiet: () => myStatus === "dnd", onOpen });
 
   const search = openSearch({ chats, userId, keys, learnNames, isUnlocked: () => ready && account.isUnlocked(), notify });
 
@@ -172,10 +176,11 @@ export function openStore(userId, onOpen) {
       }
       notify();
     },
-    onConversations(conversations, admin, quiet, warned) {
+    onConversations(conversations, admin, ownStatus, warned, groupNames) {
+      orgGroups = new Set(groupNames);
       isAdmin = admin;
       isWarned = warned;
-      isQuiet = quiet;
+      myStatus = ownStatus;
       saved.putList("chats", conversations);
       const current = new Set(conversations.map((c) => c.id));
       for (const chat of chats.values()) {
@@ -237,7 +242,7 @@ export function openStore(userId, onOpen) {
     loadOlder: feed.loadOlder,
     reach: feed.reach,
     markRead: feed.markRead,
-    isOnline: liveStatus.isOnline,
+    statusOf: liveStatus.statusOf,
     seenBy: liveStatus.seenBy,
     loadSeen: liveStatus.loadSeen,
     tellTyping: liveStatus.tellTyping,
@@ -254,8 +259,8 @@ export function openStore(userId, onOpen) {
       return isAdmin;
     },
 
-    get isQuiet() {
-      return isQuiet;
+    get myStatus() {
+      return myStatus;
     },
 
     get unread() {
@@ -264,8 +269,8 @@ export function openStore(userId, onOpen) {
       return unread;
     },
 
-    async setQuiet(on) {
-      isQuiet = (await api("/alerts", { method: "POST", body: { do_not_disturb: on } })).do_not_disturb;
+    async setStatus(wanted) {
+      myStatus = (await api("/status", { method: "POST", body: { status: wanted } })).status;
       notify();
     },
 
@@ -308,6 +313,19 @@ export function openStore(userId, onOpen) {
     startGroup: (name, user_ids, full_history) => begin({ name, user_ids, full_history }),
 
     quoted,
+    isMe,
+
+    async tagsOf(id) {
+      if (chats.get(id).other) return [];
+      const everyone = { ...EVERYONE, detail: "Everyone in this chat" };
+      try {
+        const { groups: found } = await api(`/conversations/${id}/org-groups`);
+        return [everyone, ...found.map(groupTag)];
+      } catch (err) {
+        console.error("could not load the org groups in this chat:", err);
+        return [everyone];
+      }
+    },
 
     async membersOf(id) {
       const { group, other, channel } = chats.get(id);

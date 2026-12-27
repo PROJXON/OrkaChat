@@ -3,7 +3,7 @@ import { sameOrigin } from "../auth/oauth";
 import { canAdmin, type Check, type Role, startCheck, startEarly } from "../auth/session";
 import { getPerson, listPeople, syncPeople } from "../people";
 import { failure } from "../route";
-import { isQuiet, saveHidden, saveLevel, saveQuiet } from "./alerts";
+import { saveHidden, saveLevel } from "./alerts";
 import { channelApi } from "./channel-api";
 import { deleteChat, saveNickname } from "./chat-removal";
 import { listConversations, startDirect } from "./conversations";
@@ -19,7 +19,8 @@ import { isAdminPath, reportsApi } from "./reports";
 import { fail, isUuid, readJson } from "./request";
 import { dismissWarning, isWarned, report, saveBlock } from "./safety";
 import { searchApi } from "./search";
-import { reads, statusApi, typing } from "./status";
+import { reads, statusApi, statusOf, typing } from "./status";
+import { groupsIn, ownGroups } from "./store";
 import { readSwitches, switchEncryption } from "./switches";
 
 const PATH = /^\/api\/conversations\/([0-9a-f-]{36})\/([a-z-]+)(?:\/([0-9a-f-]{36}))?$/;
@@ -41,6 +42,7 @@ const CHAT_ROUTES = new Map<string, (call: Call) => Promise<Response>>([
   ["GET reads", ({ deps, userId, id }) => reads(deps, userId, id)],
   ["POST typing", ({ deps, userId, id }) => typing(deps, userId, id)],
   ["GET people", ({ deps, userId, id }) => people(deps, userId, id)],
+  ["GET org-groups", async ({ deps, userId, id }) => Response.json({ groups: await groupsIn(deps.db, id, userId) })],
   ["POST packages", ({ req, deps, userId, id }) => claim(req, deps, userId, id)],
   ["GET commits", ({ url, deps, userId, id }) => commits(url, deps, userId, id)],
   ["POST commits", ({ req, deps, userId, id }) => commit(req, deps, userId, id)],
@@ -92,8 +94,8 @@ async function syncNow(deps: Deps, userId: string, isAdmin: boolean): Promise<Re
 }
 
 async function overview(deps: Deps, userId: string, isAdmin: boolean | Promise<boolean>): Promise<Response> {
-  const [conversations, do_not_disturb, warned, is_admin] = await Promise.all([listConversations(deps.db, userId), isQuiet(deps.db, userId), isWarned(deps.db, userId), isAdmin]);
-  return Response.json({ conversations, is_admin, do_not_disturb, warned });
+  const [conversations, status, warned, org_groups, is_admin] = await Promise.all([listConversations(deps.db, userId), statusOf(deps.db, userId), isWarned(deps.db, userId), ownGroups(deps.db, userId), isAdmin]);
+  return Response.json({ conversations, is_admin, status, warned, org_groups });
 }
 
 async function live(req: Request, deps: Deps, userId: string, sessionId: string): Promise<Response> {
@@ -126,8 +128,6 @@ async function answer(req: Request, deps: Deps, userId: string, role: Role, sess
       return removeDevice(req, deps, userId);
     case "POST /api/search":
       return searchApi(req, deps, userId);
-    case "POST /api/alerts":
-      return saveQuiet(req, deps, userId);
     case "POST /api/warning/seen":
       return dismissWarning(deps, userId);
     case "GET /api/conversations":
