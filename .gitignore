@@ -1,0 +1,14 @@
+*.xlsx
+.wrangler/
+node_modules/
+dist/
+.dev.vars*
+.env*
+*.tmp.*
+*.log
+plans/*
+!plans/README.md
+ref/*
+!ref/.gitkeep
+FLAGS.md
+.claude/settings.local.json

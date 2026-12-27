@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Agent",
+      "CronCreate",
+      "ScheduleWakeup",
+      "Monitor",
+      "Read(./.git/**)",
+      "Read(./.github/README.md)",
+      "Read(./**/node_modules/**)",
+      "Read(./**/vendor/**)",
+      "Read(./**/.venv/**)",
+      "Read(./**/__pycache__/**)",
+      "Read(./**/dist/**)",
+      "Read(./**/build/**)",
+      "Read(./**/out/**)",
+      "Read(./**/.next/**)",
+      "Read(./**/coverage/**)",
+      "Read(./**/target/**)",
+      "Read(./**/*.min.*)",
+      "Read(./**/*.map)",
+      "Read(./**/*.lock)",
+      "Read(./**/package-lock.json)",
+      "Read(./**/pnpm-lock.yaml)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)"
+    ]
+  }
+}

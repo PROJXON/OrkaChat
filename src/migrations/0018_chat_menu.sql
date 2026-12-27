@@ -1,0 +1,3 @@
+ALTER TABLE members ADD COLUMN nickname TEXT;
+
+CREATE TABLE drive_trash (drive_id TEXT PRIMARY KEY) WITHOUT ROWID;

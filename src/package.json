@@ -1,0 +1,30 @@
+{
+  "name": "orka-chat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node node_modules/wrangler/bin/wrangler.js dev --env local",
+    "deploy": "node node_modules/wrangler/bin/wrangler.js deploy",
+    "typecheck": "node node_modules/typescript/bin/tsc -p tsconfig.json",
+    "test": "node node_modules/vitest/vitest.mjs run",
+    "engine:build": "cargo build --release --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --target-dir \"$HOME/.cache/orkachat-engine\" && wasm-bindgen --target web --no-typescript --out-dir public/crypto --out-name engine \"$HOME/.cache/orkachat-engine/wasm32-unknown-unknown/release/orkachat_engine.wasm\"",
+    "db:migrate:local": "node node_modules/wrangler/bin/wrangler.js d1 migrations apply orkachat --local --env local",
+    "db:migrate:remote": "node node_modules/wrangler/bin/wrangler.js d1 migrations apply orkachat --remote"
+  },
+  "dependencies": {
+    "jose": "^6.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250601.0",
+    "@types/node": "^22.0.0",
+    "miniflare": "^4.20250601.0",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.0.0"
+  },
+  "overrides": {
+    "sharp": "^0.35.5",
+    "undici": "^7.30.5",
+    "ws": "^8.22.3"
+  }
+}

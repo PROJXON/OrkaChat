@@ -1,0 +1,31 @@
+# Dependencies, build output, secrets (also keeps them out of Claude's searches)
+node_modules/
+vendor/
+.venv/
+__pycache__/
+dist/
+build/
+out/
+.next/
+coverage/
+target/
+.env
+.env.*
+!.env.example
+
+# Keep the folder skeletons, ignore their contents
+plans/*
+!plans/README.md
+ref/*
+!ref/.gitkeep
+
+#Uncomment if you want to leave these out of your main repo.
+
+# buildlogs/
+# .claude/
+# design/
+# CLAUDE.md
+# FLAGS.md
+# INDEX.md
+
+# Ideally, you will just want to have the src/ folder as your main repo

@@ -1,0 +1,2 @@
+ALTER TABLE devices ADD COLUMN name TEXT NOT NULL DEFAULT 'Unknown browser';
+ALTER TABLE devices ADD COLUMN seen_at INTEGER;

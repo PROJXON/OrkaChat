@@ -1,0 +1,96 @@
+{
+	"name": "orkachat",
+	"main": "src/worker.ts",
+	"compatibility_date": "2026-06-01",
+	"dev": {
+		"port": 8789
+	},
+	"keep_vars": true,
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false
+		}
+	},
+	"assets": {
+		"directory": "public"
+	},
+	"triggers": {
+		"crons": [
+			"*/5 * * * *",
+			"7 2 * * *"
+		]
+	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "CONVERSATIONS",
+				"class_name": "ConversationObject"
+			},
+			{
+				"name": "INBOXES",
+				"class_name": "InboxObject"
+			},
+			{
+				"name": "PINS",
+				"class_name": "PinObject"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"ConversationObject",
+				"InboxObject"
+			]
+		},
+		{
+			"tag": "v2",
+			"new_sqlite_classes": [
+				"PinObject"
+			]
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "orkachat",
+			"database_id": "replace-with-id-from-d1-create",
+			"preview_database_id": "local-orkachat",
+			"migrations_dir": "migrations"
+		}
+	],
+	"env": {
+		"local": {
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "CONVERSATIONS",
+						"class_name": "ConversationObject"
+					},
+					{
+						"name": "INBOXES",
+						"class_name": "InboxObject"
+					},
+					{
+						"name": "PINS",
+						"class_name": "PinObject"
+					}
+				]
+			},
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "orkachat",
+					"database_id": "local-orkachat",
+					"preview_database_id": "local-orkachat",
+					"migrations_dir": "migrations"
+				}
+			]
+		}
+	}
+}
