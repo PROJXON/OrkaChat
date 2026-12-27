@@ -73,6 +73,7 @@ erDiagram
   HISTORY {
     string user_id PK
     string id "new after a fresh start"
+    boolean has_pin "copied from the PIN object"
   }
   HISTORY_KEY {
     string history_id FK
@@ -91,6 +92,7 @@ erDiagram
     string id PK
     string kind "direct, group, channel"
     boolean encrypted "current state"
+    boolean starts_encrypted "state before the first SWITCH"
     string direct_key "both user IDs, direct only"
     string name "groups, channels"
     string description "channels"
@@ -238,7 +240,7 @@ erDiagram
     string value
   }
 ```
-`MESSAGE.encrypted` is set per message and never changes, so both kinds sit in one timeline when a chat is switched. Encrypted bodies hold the text, reply target, mentions, formatting and file keys together. The text itself stays plain; formatting is a list of types with start and end positions in it.
+`MESSAGE.encrypted` is set per message and never changes, so both kinds sit in one timeline when a chat is switched. Encrypted bodies hold the text, reply target, mentions, formatting and file keys together. The text itself stays plain; formatting is a list of types with start and end positions in it. A `markdown` range marks raw Markdown, always the last part of the text, which the browser formats when showing it.
 
 `seq` never changes and sets the order. Every send, edit, reaction or delete takes the next number from `last_seq` and stores it as `change_seq`, so a client that asks for changes after its last number also learns of edits, reactions and deletions. Deleting empties `body`, removes the reactions and keeps the row.
 
@@ -352,7 +354,7 @@ sequenceDiagram
   C-->>A: chat changed
   A->>A: check signatures, remember
 ```
-Every device keeps its own checked copy of the `SWITCH` log and takes the current state from it, not from the server's `encrypted` value. The notices in the chat are drawn from the same log. Groups and channels skip the ask, and keep their keys current while encryption is off.
+Every device keeps its own checked copy of the `SWITCH` log and takes the current state from it, not from the server's `encrypted` value. With an empty log, the state is `starts_encrypted`, which the device asks for once and remembers. `has_pin` is refreshed each time one of the person's devices checks its state, so it can be out of date until they open OrkaChat. An empty direct chat is set to start unencrypted if it is opened again while someone has no PIN. The notices in the chat are drawn from the same log. Groups and channels skip the ask, and keep their keys current while encryption is off.
 
 ### Unlock history on a new device
 ```mermaid
@@ -378,6 +380,8 @@ sequenceDiagram
   N->>W: read backed-up epoch keys
 ```
 Devices back up each new epoch key soon after they get it, and retry later if that fails. A device looks in the backup only for epochs it does not have.
+
+From OrkaChat's other address in the same browser, the approval path runs without the step-up: the locked page opens `/link` there and passes its device ID and code by `postMessage`; that page signs the approval.
 
 ### Notice a key change
 When a later device is let in, the server tells everyone who shares a direct chat with that person. Their devices fetch the current keys and compare them with the ones they remember; they do the same on every connect and whenever a commit changes a group. Known keys, change times and verified marks are kept in the device's IndexedDB, never on the server.

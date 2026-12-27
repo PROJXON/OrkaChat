@@ -1,3 +1,4 @@
+import { allHavePins } from "./access";
 import { type Message, type MessageRow, toMessage } from "./store";
 
 export interface Conversation {
@@ -157,17 +158,29 @@ export async function getConversation(db: D1Database, userId: string, id: string
 
 export async function startDirect(db: D1Database, userId: string, otherId: string): Promise<Conversation> {
   const key = [userId, otherId].sort().join(":");
-  const [, , found] = await db.batch<ConversationRow>([
+  const people = JSON.stringify([userId, otherId]);
+  const [, , , found] = await db.batch<ConversationRow>([
     db
-      .prepare("INSERT INTO conversations (id, kind, encrypted, direct_key, created_at) VALUES (?, 'direct', 1, ?, ?) ON CONFLICT (direct_key) DO NOTHING")
-      .bind(crypto.randomUUID(), key, Date.now()),
+      .prepare(
+        `INSERT INTO conversations (id, kind, encrypted, starts_encrypted, direct_key, created_at)
+         SELECT ?1, 'direct', s.ready, s.ready, ?2, ?3 FROM (SELECT ${allHavePins("?4")} AS ready) s WHERE true
+         ON CONFLICT (direct_key) DO NOTHING`,
+      )
+      .bind(crypto.randomUUID(), key, Date.now(), people),
+    db
+      .prepare(
+        `UPDATE conversations SET encrypted = 0, starts_encrypted = 0
+         WHERE direct_key = ?1 AND encrypted = 1 AND last_seq = 0 AND NOT ${allHavePins("?2")}
+           AND NOT EXISTS (SELECT 1 FROM switches WHERE conversation_id = conversations.id)`,
+      )
+      .bind(key, people),
     db
       .prepare(
         `INSERT INTO members (conversation_id, user_id)
          SELECT c.id, p.value FROM conversations c, json_each(?) p WHERE c.direct_key = ?
          ON CONFLICT DO NOTHING`,
       )
-      .bind(JSON.stringify([userId, otherId]), key),
+      .bind(people, key),
     db.prepare(`${CONVERSATIONS} AND c.direct_key = ?2`).bind(userId, key),
   ]);
   const row = found?.results[0];

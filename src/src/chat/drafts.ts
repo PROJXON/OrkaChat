@@ -8,7 +8,7 @@ const MAX_REACTION_CHARS = 2048;
 const MAX_MENTIONS = 50;
 const MAX_FILES = 10;
 const MAX_FORMAT = 200;
-const FORMATS = ["bold", "italic", "strike", "code", "bullet", "number"];
+const FORMATS = ["bold", "italic", "strike", "code", "bullet", "number", "markdown"];
 const MAX_NAME_CHARS = 200;
 
 const isMention = (v: unknown): v is Details["mentions"][number] => {

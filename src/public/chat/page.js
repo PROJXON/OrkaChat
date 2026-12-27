@@ -1,4 +1,4 @@
-import { accountNotice, pinDialog } from "./account.js";
+import { accountNotice, lockedNotice, pinDialog } from "./account.js";
 import { alertNotice, alertSettings } from "./alert-settings.js";
 import { ariaPanel } from "./aria.js";
 import { channelAdmin } from "./admin.js";
@@ -22,7 +22,8 @@ import { unlockView } from "./unlock.js";
 
 const CHAT = /^#\/chat\/([0-9a-f-]{36})(\/settings)?$/;
 const MESSAGE = /^#\/chat\/([0-9a-f-]{36})\/at\/([0-9a-f-]{36})$/;
-const PIN_OFFERED= "orkachat-pin-offered";
+const UNLOCK = ["#/unlock", "#/unconfirmed"];
+const PIN_OFFERED ="orkachat-pin-offered";
 const CRUMBS = { list: ["Chats", "comment"], channels: ["Channels", "channel"], settings: ["Settings", "settings"], admin: ["Admin", "admin"], unlock: ["Unlock messages", "lock"] };
 
 const root = document.documentElement;
@@ -75,17 +76,17 @@ if (isFinding || sentChat) history.replaceState(null, "", sentChat ? `#/chat/${s
 
 function lock() {
   if (unlocking) return;
-  conversation?.close();
-  conversation = null;
-  unlocking = unlockView(store, unconfirmed);
-  show("unlock");
+  unlocking = unlockView(store, unconfirmed, main.dataset.linked.split(" ").filter(Boolean));
   byId("unlock").replaceChildren(unlocking.node);
+  if (UNLOCK.includes(location.hash)) route();
 }
 
 function unlock() {
   unlocking.close();
   unlocking = null;
   byId("unlock").replaceChildren();
+  if (!UNLOCK.includes(location.hash)) return;
+  history.replaceState(null, "", "#/");
   route();
 }
 
@@ -123,7 +124,6 @@ function showCrumbs() {
 }
 
 function route() {
-  if (unlocking) return;
   const [, id = null, isSettings] = CHAT.exec(location.hash) ?? [];
   if (id && !store.chats.has(id)) {
     if (store.ready) location.replace("#/");
@@ -132,7 +132,7 @@ function route() {
   if (id && id === conversation?.id && !isSettings === !conversation.isSettings) return jump();
   conversation?.close();
   conversation = null;
-  const [name, content] = pages[location.hash] ?? ["list"];
+  const [name, content] = pages[location.hash] ?? [unlocking && UNLOCK.includes(location.hash) ? "unlock" : "list"];
   show(id ? "chat" : name);
   if (isSettings) conversation = openChatSettings(byId("conversation"), store, id, { onBack: () => open(id), onOpen: open });
   else if (id) conversation = openConversation(byId("conversation"), store, id, { onSettings: () => openSettings(id) });
@@ -156,9 +156,9 @@ function end() {
 
 function changed() {
   if (hasEnded(store)) return end();
-  if (store.account?.locked) return lock();
-  if (unlocking) unlock();
-  if (store.account) offerPin();
+  if (store.account?.locked) lock();
+  else if (unlocking) unlock();
+  if (store.account?.locked === false) offerPin();
   if (isFinding && store.ready && store.account) {
     isFinding = false;
     find();
@@ -169,7 +169,7 @@ function changed() {
   if (!conversation && CHAT.test(location.hash)) route();
 }
 
-byId("chats").append(warningNotice(store), accountNotice(store), alertNotice(false), list.node);
+byId("chats").append(lockedNotice(store), warningNotice(store), accountNotice(store), alertNotice(false), list.node);
 byId("alerts").append(alertSettings(store));
 byId("channels").append(hub.node);
 byId("hidden-chats").append(hiddenChats(store));

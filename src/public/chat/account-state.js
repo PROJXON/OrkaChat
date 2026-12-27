@@ -72,6 +72,7 @@ export function openAccount({ userId, chats, keys, notify, onUsable, onUnlocked 
       unlock: (pin) => withHistory((history) => history.unlock(pin, account)),
       setPin: (pin) => withHistory((history) => history.setPin(pin)),
       askDevice: () => withHistory((history) => history.ask()),
+      askLinked: async () => (await keys()).history.askLinked(),
       approveDevice: (code) => withHistory((history) => history.approve(account.asks, code)),
       startFresh: () => withHistory((history) => history.startFresh()),
 

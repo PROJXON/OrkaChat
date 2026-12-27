@@ -31,6 +31,18 @@ export function confirmDelete(parent, store, id, messageId, onDone) {
   });
 }
 
+export function openAt(menu, parent, anchor) {
+  parent.append(menu);
+  menu.showPopover();
+  const box = anchor.getBoundingClientRect();
+  const below = box.bottom + GAP;
+  const top = below + menu.offsetHeight > innerHeight - EDGE ? box.top - GAP - menu.offsetHeight : below;
+  menu.style.top = `${Math.max(EDGE, top)}px`;
+  const area = anchor.closest(".dock")?.getBoundingClientRect() ?? { left: 0, right: innerWidth };
+  menu.style.left = `${Math.max(area.left + EDGE, Math.min(box.left, area.right - menu.offsetWidth - EDGE))}px`;
+  menu.querySelector("button").focus({ preventScroll: true });
+}
+
 export function openMenu(parent, anchor, { picked = [], onReact, actions, label = "Message actions" }) {
   const choose = (work) => () => {
     menu.hidePopover();
@@ -55,14 +67,5 @@ export function openMenu(parent, anchor, { picked = [], onReact, actions, label 
     reactions,
     ...actions.map((action) => el("button", { type: "button", click: choose(action.run) }, icon(action.name), action.label)),
   );
-
-  parent.append(menu);
-  menu.showPopover();
-  const box = anchor.getBoundingClientRect();
-  const below = box.bottom + GAP;
-  const top = below + menu.offsetHeight > innerHeight - EDGE ? box.top - GAP - menu.offsetHeight : below;
-  menu.style.top = `${Math.max(EDGE, top)}px`;
-  const area = anchor.closest(".dock")?.getBoundingClientRect() ?? { left: 0, right: innerWidth };
-  menu.style.left = `${Math.max(area.left + EDGE, Math.min(box.left, area.right - menu.offsetWidth - EDGE))}px`;
-  menu.querySelector("button").focus({ preventScroll: true });
+  openAt(menu, parent, anchor);
 }

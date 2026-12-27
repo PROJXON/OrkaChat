@@ -12,7 +12,7 @@ export const NO_ACCESS = "You don't have access to OrkaChat. Ask its admin.";
 export const SUSPENDED = "An admin suspended your access to OrkaChat. Contact an OrkaChat admin to get it back.";
 export const UNAVAILABLE = "OrkaChat can't check your sign-in right now. Try again in a minute.";
 
-type Back = "" | "faq" | "docs";
+export type Back = "" | "faq" | "docs" | "link";
 
 interface Pending {
   state: string;
@@ -35,7 +35,7 @@ const challengeOf = async (verifier: string): Promise<string> => base64url(new U
 
 function readPending(raw: string | undefined): Pending | null {
   const [state, nonce, verifier, back] = (raw ?? "").split(".");
-  return state && nonce && verifier ? { state, nonce, verifier, back: back === "faq" || back === "docs" ? back : "" } : null;
+  return state && nonce && verifier ? { state, nonce, verifier, back: back === "faq" || back === "docs" || back === "link" ? back : "" } : null;
 }
 
 const redirectUri = (deps: Deps): string => `${deps.cfg.appUrl}auth/callback`;
@@ -105,7 +105,7 @@ export async function callback(req: Request, deps: Deps): Promise<Response> {
   const device = readCookies(req).get(stepUp);
   if (!device) return redirect(`/${pending.back}`, cookies);
   const confirmed = await confirmDevice(deps.db, signedIn.claims.sub, device, signedIn.claims.codeAt ?? 0);
-  return redirect(confirmed ? "/" : "/#/unconfirmed", [...cookies, setCookie(stepUp, "", 0, cfg.secure)]);
+  return redirect(confirmed ? "/#/unlock" : "/#/unconfirmed", [...cookies, setCookie(stepUp, "", 0, cfg.secure)]);
 }
 
 export async function startStepUp(req: Request, deps: Deps): Promise<Response> {

@@ -1,4 +1,5 @@
 import { explainer } from "../live.js";
+import { pinDialog } from "./account.js";
 import { el, smallButton } from "./dom.js";
 import { confirm } from "./group-dialogs.js";
 import { memberName } from "./groups.js";
@@ -9,6 +10,7 @@ const PROBLEMS = {
   encryption_changed: "Encryption in this chat just changed. Close this and check the lock.",
   archived: "This channel is archived.",
   device_locked: "Unlock your messages in this browser first.",
+  no_devices: "They need to open OrkaChat first, or messages can't be encrypted for them.",
   too_fast: "That was too quick. Wait a moment and try again.",
 };
 const OFF = "New messages can then be read by OrkaChat's server and whoever runs it. New files are shared with everyone in this chat in Google Drive. Messages and files already sent stay encrypted.";
@@ -18,6 +20,7 @@ const problemOf = explainer(PROBLEMS);
 
 function askSwitch(parent, store, chat) {
   const on = !chat.encrypted;
+  if (on && store.account?.locked === false && store.account.pin.state === "none") return pinDialog(store);
   confirm(parent, `Turn encryption ${on ? "on" : "off"}?`, on ? ON : OFF, on ? "Turn on" : "Turn off", () => store.turnEncryption(chat.id, on), problemOf);
 }
 

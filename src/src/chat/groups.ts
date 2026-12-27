@@ -1,5 +1,5 @@
 import type { Deps } from "../auth/config";
-import { ACTIVE_MEMBERS, isMember } from "./access";
+import { ACTIVE_MEMBERS, allHavePins, isMember } from "./access";
 import { conversationOf, type GroupChange, type GroupError } from "./objects";
 
 export const MAX_MEMBERS = 50;
@@ -20,13 +20,17 @@ interface Standing {
 export async function createGroup(db: D1Database, userId: string, { name, user_ids, full_history }: NewGroup): Promise<string> {
   const id = crypto.randomUUID();
   const now = Date.now();
+  const people = JSON.stringify([userId, ...user_ids]);
   await db.batch([
     db
-      .prepare("INSERT INTO conversations (id, kind, encrypted, created_at, name, owner_id, full_history) VALUES (?, 'group', 1, ?, ?, ?, ?)")
-      .bind(id, now, name, userId, full_history ? 1 : 0),
+      .prepare(
+        `INSERT INTO conversations (id, kind, encrypted, starts_encrypted, created_at, name, owner_id, full_history)
+         SELECT ?1, 'group', s.ready, s.ready, ?2, ?3, ?4, ?5 FROM (SELECT ${allHavePins("?6")} AS ready) s`,
+      )
+      .bind(id, now, name, userId, full_history ? 1 : 0, people),
     db
       .prepare("INSERT INTO members (conversation_id, user_id, joined_at) SELECT ?1, id, ?2 FROM users WHERE active = 1 AND id IN (SELECT value FROM json_each(?3))")
-      .bind(id, now, JSON.stringify([userId, ...user_ids])),
+      .bind(id, now, people),
   ]);
   return id;
 }

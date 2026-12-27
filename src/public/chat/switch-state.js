@@ -6,13 +6,18 @@ export function openSwitchState({ chats, keys, learnNames, notify, isLocked, ref
   async function learnSwitches(chat) {
     try {
       const { switches } = await keys();
-      const show = async (log) => {
+      const show = async (state) => {
+        const { log } = state;
+        const encrypted = switches.isOnAfter(state);
         if (chat.channel) await learnNames(log.map((s) => s.by));
-        if (chat.encrypted !== null && log.length <= chat.switches.length) return;
-        Object.assign(chat, { switches: log, encrypted: switches.isOnAfter(log) });
+        const ahead = log.length - chat.switches.length;
+        if (chat.encrypted !== null && (ahead < 0 || (ahead === 0 && encrypted === chat.encrypted))) return;
+        Object.assign(chat, { switches: log, encrypted });
         notify(chat.id);
       };
-      await show(await switches.read(chat.id));
+      const saved = await switches.read(chat.id);
+      if (saved.starts !== null || chat.claimed) await show(saved);
+      if (saved.starts === null && chat.claimed && !chat.switch_count && chat.covered > 0) await switches.keepStart(chat.id);
       if (!isSettled(chat)) await show(await switches.sync(chat.id, chat.other?.id));
     } catch (err) {
       console.error("could not check a chat's encryption:", err);
@@ -34,7 +39,12 @@ export function openSwitchState({ chats, keys, learnNames, notify, isLocked, ref
     learnSwitches,
     actions: {
       askToTurnOff: (id) => change(id, (switches) => switches.ask(id)),
-      turnEncryption: (id, on) => change(id, (switches) => switches.change(id, on)),
+      turnEncryption: (id, on) =>
+        change(id, async (switches) => {
+          await switches.change(id, on);
+          const chat = chats.get(id);
+          Object.assign(chat, { claimed: on, switch_count: chat.switches.length + 1 });
+        }),
       dropAsk: (id) => change(id, () => api(`/conversations/${id}/decline`, { method: "POST", body: {} })),
     },
   };

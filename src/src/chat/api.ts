@@ -14,7 +14,7 @@ import { groupChange, link, links, startGroup } from "./group-api";
 import { historyApi, readHistory } from "./history";
 import { addDevice, claim, commit, commits } from "./key-api";
 import { edit, messages, people, react, read, remove, send } from "./message-api";
-import { inboxOf, isTooFast } from "./objects";
+import { conversationOf, inboxOf, isTooFast } from "./objects";
 import { isAdminPath, reportsApi } from "./reports";
 import { fail, isUuid, readJson } from "./request";
 import { dismissWarning, isWarned, report, saveBlock } from "./safety";
@@ -79,7 +79,9 @@ async function start(req: Request, deps: Deps, userId: string): Promise<Response
   if (typeof otherId !== "string" || otherId === userId) return fail("invalid");
   if (!(await getPerson(deps.db, otherId))?.active) return fail("not_found");
   if (await isTooFast(deps.objects, userId)) return fail("too_fast");
-  return Response.json({ conversation: await startDirect(deps.db, userId, otherId) });
+  const conversation = await startDirect(deps.db, userId, otherId);
+  if (!conversation.encrypted && !conversation.last_seq) await conversationOf(deps.objects, conversation.id).forget();
+  return Response.json({ conversation });
 }
 
 async function syncNow(deps: Deps, userId: string, isAdmin: boolean): Promise<Response> {

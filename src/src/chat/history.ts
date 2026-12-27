@@ -54,16 +54,18 @@ async function state(url: URL, deps: Deps, userId: string): Promise<Response> {
   const [device, asks] = (await deps.db.batch([
     deps.db
       .prepare(
-        `SELECT d.admitted_at IS NOT NULL AS admitted, COALESCE(d.verified_at, 0) > ?3 AS verified, d.grant_data, h.id AS history_id,
+        `SELECT d.admitted_at IS NOT NULL AS admitted, COALESCE(d.verified_at, 0) > ?3 AS verified, d.grant_data, h.id AS history_id, COALESCE(h.has_pin, 0) AS has_pin,
            (SELECT COUNT(*) FROM devices o WHERE o.user_id = ?2 AND o.id <> ?1 AND o.admitted_at IS NOT NULL) AS others
          FROM devices d LEFT JOIN histories h ON h.user_id = d.user_id WHERE d.id = ?1 AND d.user_id = ?2`,
       )
       .bind(deviceId, userId, since),
     deps.db.prepare("SELECT id, code_check FROM devices WHERE user_id = ?2 AND id <> ?1 AND code_check IS NOT NULL AND verified_at > ?3").bind(deviceId, userId, since),
-  ])) as [D1Result<{ admitted: number; verified: number; grant_data: string | null; history_id: string | null; others: number }>, D1Result<{ id: string; code_check: string }>];
+  ])) as [D1Result<{ admitted: number; verified: number; grant_data: string | null; history_id: string | null; has_pin: number; others: number }>, D1Result<{ id: string; code_check: string }>];
   const found = device.results[0];
   if (!found) return fail("not_found");
   const pin: PinState = found.history_id ? await pinOf(deps.objects, userId).state(found.history_id) : { state: "none" };
+  const hasPin = pin.state === "set" ? 1 : 0;
+  if (found.has_pin !== hasPin) await deps.db.prepare("UPDATE histories SET has_pin = ? WHERE user_id = ? AND id = ?").bind(hasPin, userId, found.history_id).run();
   return Response.json({ id: found.history_id, admitted: !!found.admitted, verified: !!found.verified, others: found.others, grant: found.grant_data, asks: asks.results, pin });
 }
 
@@ -82,7 +84,7 @@ async function unlock(input: Record<string, unknown>, deviceId: string, deps: De
 async function ask(input: Record<string, unknown>, deviceId: string, deps: Deps, userId: string): Promise<Response> {
   if (!isSecret(input.code_check)) return fail("invalid");
   await deps.db.prepare("UPDATE devices SET code_check = ?, grant_data = NULL WHERE id = ? AND user_id = ?").bind(input.code_check, deviceId, userId).run();
-  await tellDevices(deps, userId);
+  if (input.linked !== true) await tellDevices(deps, userId);
   return Response.json({});
 }
 
@@ -133,15 +135,15 @@ async function setPin(input: Record<string, unknown>, deps: Deps, userId: string
 }
 
 async function approve(input: Record<string, unknown>, deps: Deps, userId: string): Promise<Response> {
-  const { target, code_check, grant } = input;
+  const { target, code_check, grant, linked } = input;
   if (!isUuid(target) || !isSecret(code_check) || !isShort(grant)) return fail("invalid");
   const now = Date.now();
   const { meta } = await deps.db
     .prepare(
       `UPDATE devices SET grant_data = ?4, code_check = NULL, admitted_at = COALESCE(admitted_at, ?5)
-       WHERE id = ?1 AND user_id = ?2 AND code_check = ?3 AND verified_at > ?6`,
+       WHERE id = ?1 AND user_id = ?2 AND code_check = ?3 AND (?7 = 1 OR verified_at > ?6)`,
     )
-    .bind(target, userId, code_check, grant, now, now - VERIFIED_FOR_MS)
+    .bind(target, userId, code_check, grant, now, now - VERIFIED_FOR_MS, linked === true ? 1 : 0)
     .run();
   if (!meta.changes) return fail("not_found");
   await tellDevices(deps, userId);
@@ -173,7 +175,7 @@ export async function historyApi(req: Request, url: URL, deps: Deps, userId: str
   const deviceId = input.device_id;
   if (!isUuid(deviceId)) return fail("invalid");
   if (action !== "keys" && (await isTooFast(deps.objects, userId))) return fail("too_fast");
-  if (forNew) return (await isVerified(deps.db, userId, deviceId)) ? forNew(input, deviceId, deps, userId) : fail("mfa_required");
+  if (forNew) return (action === "ask" && input.linked === true) || (await isVerified(deps.db, userId, deviceId)) ? forNew(input, deviceId, deps, userId) : fail("mfa_required");
   const payload = await signedPayload(input, action, deviceId, deps.db, userId);
   return payload instanceof Response ? payload : forKnown!(payload, deps, userId);
 }

@@ -77,6 +77,8 @@ Using epoch keys rather than MLS's per-message keys is deliberate: messages are 
 | Group | Owner | Owner |
 | Channel | Admin who is a member | Admin who is a member |
 
+- A new direct or group chat starts unencrypted while anyone in it has no recovery PIN; new channels start encrypted. The starting state is the server's word: a device accepts it once and then keeps it, so the server can't later claim a chat with messages started unencrypted. A dishonest server could start a new chat unencrypted; the chat then shows "Not encrypted".
+- In a direct chat, encryption can be turned on only once the other person has an unlocked device.
 - Every ask and change is signed by an unlocked device and names the chat, the change's number and the new state, so it can't be replayed. In a direct chat, turning it off needs both people's signatures.
 - The client believes only this signed log. If the server claims another state, sending is blocked. A readable message shows only if the log says encryption was off at that point.
 - Limits: who owns a group or is an admin is the server's word, and so is the point in the chat where a change took place. In a direct chat, a signing key of the other person not seen before raises the key change alert. Groups and channels show only who made the change, so a dishonest server could make one up there; members would see the notice and "Not encrypted".
@@ -84,9 +86,9 @@ Using epoch keys rather than MLS's per-message keys is deliberate: messages are 
 ## Device keys
 Result, from browser documentation and not yet tried on the real addresses: browsers separate iframe storage by the top-level page's parent domain. An OrkaChat iframe on one address would share keys between all `*.projxon.com` apps, but get separate, empty storage inside a `*.draipify.com` app. Safari may also clear storage in cross-site iframes.
 
-Choice: OrkaChat answers under both parent domains and the widget uses the matching one, so the iframe is never cross-site. It goes live on `orkachat.projxon.com` alone. Apps on `draipify.com` can't show chat until the second address exists, because the session cookie is `SameSite=Lax`.
-- Keys are shared between the apps and full page of one parent domain. The two domains never share keys.
-- Someone using both has two devices in the same browser, and unlocks history once on each.
+Choice: OrkaChat answers under both parent domains and the widget uses the matching one, so the iframe is never cross-site. The addresses are `orkachat.projxon.com` and `orkachat.draipify.com`. An app must load the one on its own parent domain, because the session cookie is `SameSite=Lax`.
+- Keys are shared between the apps and full page of one parent domain. The two domains keep separate device keys.
+- Someone using both has two devices in the same browser. An unlocked one can approve the other (New devices).
 - Private keys, group state and epoch keys live in IndexedDB, one database per person, encrypted with a non-extractable Web Crypto key. This stops casual copying, not code running on OrkaChat's own address.
 - The search index is a separate IndexedDB database, encrypted the same way. It also holds saved Drive cards (file name, type, owner) and the last chat list, people and taggable folders, so someone who lost access may see old ones until the server answers. It is deleted on sign-out, when the page learns the session ended, and when someone else opens OrkaChat in that browser. If the session ends with no OrkaChat page open, it stays, encrypted, until then.
 - Clearing browser data removes the device. The PIN or another device brings history back.
@@ -137,12 +139,13 @@ sequenceDiagram
 - Limits: 32 KB per message body, and 10 sends at once then 1 per second per person across all chats. Starting a chat counts as a send.
 
 ### New devices
-A person's first device is let in at once. Every later one stays locked: it joins no chat until it passes a fresh OrkaAuth code, then the PIN, an approval, or a fresh start. The code counts for 15 minutes.
+A person's first device is let in at once. Every later one stays locked: it can use unencrypted chats, but joins no encrypted one until it passes a fresh OrkaAuth code, then the PIN, an approval, or a fresh start. The code counts for 15 minutes. Only the other address skips the code.
 
 | Way in | How |
 |---|---|
 | Recovery PIN | 10 wrong tries erase the PIN record for good. Any unlocked device can set a new PIN. |
 | Approval | The new device shows a random 80-bit code that never reaches the server. Typing it on the old device encrypts the history key to the new one, so the server can neither read nor swap it. |
+| Other address, same browser | An approval without the authenticator code. The locked page passes its code to `/link` on the other address by `postMessage`; both sides accept only addresses in `APP_URLS`, and `/link` only the window that opened it and the same person. An unlocked device there must sign, so a stolen session alone can't use it. For this, `/link` sends `cross-origin-opener-policy: unsafe-none` and `/` sends `same-origin-allow-popups`. |
 | Start fresh | New history key, old backup deleted, all other devices locked. A device that unlocks again adds its old keys back. |
 
 Setting a PIN, approving, removing a device, committing, and saving or reading backed-up keys must be signed by an unlocked device's key; a stolen session alone cannot do them.

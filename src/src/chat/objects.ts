@@ -56,7 +56,7 @@ export type GroupError = "not_found" | "not_yours" | "too_many";
 export type EraseError = "not_found" | "not_yours";
 
 export type SwitchStep = { type: "decline" } | { type: "ask" | "switch"; number: number; encrypted: boolean; device_id: string; payload: string; signature: string };
-export type SwitchError = "not_found" | "not_yours" | "encryption_changed" | "archived" | "refused";
+export type SwitchError = "not_found" | "no_devices" | "not_yours" | "encryption_changed" | "archived" | "refused";
 
 export const inboxOf = (objects: ChatObjects, userId: string) => objects.INBOXES.get(objects.INBOXES.idFromName(userId));
 

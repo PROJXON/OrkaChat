@@ -17,6 +17,7 @@ interface Standing {
   switches: number;
   asked_by: string | null;
   blocked: number;
+  reachable: number;
 }
 
 interface Signer {
@@ -40,6 +41,7 @@ export async function changeEncryption(db: D1Database, id: string, userId: strin
   const found = await db
     .prepare(
       `SELECT c.kind, c.name, c.encrypted, c.owner_id, c.archived_at, a.user_id AS asked_by, ${blockedIn("c", "?2")} AS blocked,
+         EXISTS (SELECT 1 FROM members o JOIN devices d ON d.user_id = o.user_id AND d.admitted_at IS NOT NULL WHERE o.conversation_id = c.id AND o.user_id <> ?2) AS reachable,
          (SELECT COUNT(*) FROM switches WHERE conversation_id = c.id) AS switches
        FROM conversations c JOIN members m ON m.conversation_id = c.id AND m.user_id = ?2
        LEFT JOIN switch_asks a ON a.conversation_id = c.id WHERE c.id = ?1`,
@@ -69,6 +71,7 @@ export async function changeEncryption(db: D1Database, id: string, userId: strin
 
   const isAllowed = { direct: step.encrypted || isAskedByOther, group: found.owner_id === userId, channel: isAdmin }[found.kind];
   if (!isAllowed) return "not_yours";
+  if (step.encrypted && found.kind === "direct" && !found.reachable) return "no_devices";
   const encrypted = step.encrypted ? 1 : 0;
   const changes = [
     db
@@ -89,7 +92,7 @@ export async function changeEncryption(db: D1Database, id: string, userId: strin
 
 export async function readSwitches(deps: Deps, userId: string, conversationId: string): Promise<Response> {
   const [membership, rows] = (await deps.db.batch([
-    deps.db.prepare("SELECT 1 AS joined FROM members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, userId),
+    deps.db.prepare("SELECT c.starts_encrypted FROM members m JOIN conversations c ON c.id = m.conversation_id WHERE m.conversation_id = ? AND m.user_id = ?").bind(conversationId, userId),
     deps.db
       .prepare(
         `SELECT s.number, s.encrypted, s.seq, s.at,
@@ -100,15 +103,16 @@ export async function readSwitches(deps: Deps, userId: string, conversationId: s
          WHERE s.conversation_id = ? ORDER BY s.number`,
       )
       .bind(conversationId),
-  ])) as [D1Result<{ joined: number }>, D1Result<SwitchRow>];
-  if (!membership.results.length) return fail("not_found");
+  ])) as [D1Result<{ starts_encrypted: number }>, D1Result<SwitchRow>];
+  const found = membership.results[0];
+  if (!found) return fail("not_found");
   const switches = rows.results.map((r) => ({
     ...r,
     encrypted: !!r.encrypted,
     signer: JSON.parse(r.signer) as Signer,
     asker: r.asker === null ? null : (JSON.parse(r.asker) as Signer),
   }));
-  return Response.json({ switches });
+  return Response.json({ switches, starts_encrypted: !!found.starts_encrypted });
 }
 
 async function parseStep(input: Record<string, unknown>, type: "ask" | "switch", deps: Deps, userId: string, conversationId: string): Promise<SwitchStep | Response> {

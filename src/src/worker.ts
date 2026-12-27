@@ -14,6 +14,12 @@ export { PinObject } from "./chat/pin-object";
 
 const NIGHTLY = "7 2 * * *";
 
+function openerPolicy(pathname: string, cfg: Config | null): string {
+  if (!cfg?.linked.length) return "same-origin";
+  if (pathname === "/link") return "unsafe-none";
+  return pathname === "/" ? "same-origin-allow-popups" : "same-origin";
+}
+
 export default {
   async fetch(req, env): Promise<Response> {
     const url = new URL(req.url);
@@ -26,7 +32,7 @@ export default {
     } catch (err) {
       res = failure(req, err);
     }
-    return secured(res, url.protocol === "https:", cfg?.portalUrl, cfg ? widgetHost(url, cfg) : "", ["/", "/faq", "/docs"].includes(url.pathname) ? cfg?.ariaUrl : "");
+    return secured(res, url.protocol === "https:", cfg?.portalUrl, cfg ? widgetHost(url, cfg) : "", ["/", "/faq", "/docs"].includes(url.pathname) ? cfg?.ariaUrl : "", openerPolicy(url.pathname, cfg));
   },
   async scheduled(event, env): Promise<void> {
     const deps = depsOf(env);

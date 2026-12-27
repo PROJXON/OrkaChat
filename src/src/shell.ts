@@ -22,6 +22,7 @@ export interface Viewer {
   docs: boolean;
   portal: string;
   aria?: string;
+  linked?: readonly string[];
 }
 
 export type HelpPage = "faq" | "docs";
@@ -122,10 +123,16 @@ const settings = ({ person, role, portal }: Viewer): string =>
   `<div class="ok-card"><div class="card-head"><h2>Account</h2></div><div class="set-row"><div><b>${esc(person.name)}</b><small>${esc(person.email)} · ${ROLES[role]}</small></div>` +
   `<a class="ok-btn sm outlined" href="${esc(portal)}/">Open OrkaAuth</a></div></div></section>`;
 
+const linkedTo = ({ linked = [] }: Viewer): string => ` data-linked="${esc(linked.join(" "))}"`;
+
+export const linkPage = (viewer: Viewer): string =>
+  `${head({ title: "Unlock messages · OrkaChat" })}<body>${SPRITE}<main class="gate" id="link" data-user="${esc(viewer.person.id)}"${linkedTo(viewer)}>` +
+  `<section class="ok-card">${icon("lock", "s32")}<p id="link-text" role="status">Unlocking your messages…</p></section></main><script type="module" src="/chat/link.js"></script></body></html>`;
+
 export const homePage = (viewer: Viewer): string =>
   shell(
     viewer,
-    `<main class="pane page" id="main" tabindex="-1" data-user="${esc(viewer.person.id)}">` +
+    `<main class="pane page" id="main" tabindex="-1" data-user="${esc(viewer.person.id)}"${linkedTo(viewer)}>` +
       `<section class="empty" id="empty">${icon("comment", "s32")}<h1 id="empty-title">Loading…</h1><button type="button" class="ok-btn filled" id="empty-new">${icon("add")}New conversation</button></section>` +
       `<div class="page" id="conversation" hidden></div><div class="page" id="unlock" hidden></div>${CHANNELS}${settings(viewer)}${!canAdmin(viewer.role) ? "" : ADMIN}</main>`,
   );

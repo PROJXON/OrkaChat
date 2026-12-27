@@ -5,7 +5,7 @@ import { uploadFiles } from "./files.js";
 export function openOutbox({ chats, userId, keys, take, notify, isLocked, isSettled, learnSwitches, refresh }) {
   async function deliver(chat, encrypted, work) {
     try {
-      if (isLocked()) throw new ApiError(403, "device_locked");
+      if (encrypted && isLocked()) throw new ApiError(403, "device_locked");
       if (!isSettled(chat)) await learnSwitches(chat);
       if (chat.encrypted !== encrypted || chat.claimed !== encrypted) throw new ApiError(409, "encryption_changed");
       return await work(await keys());

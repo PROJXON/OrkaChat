@@ -19,6 +19,7 @@ const STATUS = {
   not_found: 404,
   no_pin: 404,
   id_taken: 409,
+  no_devices: 409,
   encryption_changed: 409,
   stale_epoch: 409,
   not_in_group: 409,

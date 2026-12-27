@@ -1,6 +1,6 @@
 import { type Deps, loadConfig, remoteJwks } from "./auth/config";
 import { notice } from "./auth/notice";
-import { callback, logout, NO_ACCESS, redirect, startLogin, startStepUp, SUSPENDED, UNAVAILABLE } from "./auth/oauth";
+import { type Back, callback, logout, NO_ACCESS, redirect, startLogin, startStepUp, SUSPENDED, UNAVAILABLE } from "./auth/oauth";
 import { ariaPass, widgetPass, widgetSignOut } from "./auth/pass";
 import { clearSession, startCheck } from "./auth/session";
 import { api } from "./chat/api";
@@ -8,7 +8,7 @@ import { fail } from "./chat/request";
 import { docsPage } from "./docs/page";
 import type { Env } from "./env";
 import { faqPage } from "./faq-page";
-import { gatePage, type HelpPage, homePage, html, type Viewer } from "./shell";
+import { gatePage, homePage, html, linkPage, type Viewer } from "./shell";
 import { widget } from "./widget";
 
 export const depsOf = (env: Env, host = ""): Deps => {
@@ -16,14 +16,14 @@ export const depsOf = (env: Env, host = ""): Deps => {
   return { cfg, jwks: remoteJwks(cfg.issuer), fetch: (input, init) => fetch(input, init), db: env.DB, objects: env };
 };
 
-async function signedIn(req: Request, deps: Deps, page: (viewer: Viewer) => string | null, back: "" | HelpPage = ""): Promise<Response> {
+async function signedIn(req: Request, deps: Deps, page: (viewer: Viewer) => string | null, back: Back = ""): Promise<Response> {
   const { result, setCookies } = await startCheck(req, deps);
   const authed = await result;
   if (authed === "signed_out") return startLogin(deps, back);
   if (authed === "inactive") return html(gatePage(NO_ACCESS), 403, clearSession(deps.cfg));
   if (authed === "suspended") return html(gatePage(SUSPENDED), 403);
   if (authed === "unavailable") return html(gatePage(UNAVAILABLE), 503, setCookies);
-  const body = page({ ...authed, portal: deps.cfg.portalUrl, aria: deps.cfg.ariaUrl });
+  const body = page({ ...authed, portal: deps.cfg.portalUrl, aria: deps.cfg.ariaUrl, linked: deps.cfg.linked });
   return body === null ? html(gatePage(NO_DOCS), 403, authed.setCookies) : html(body, 200, authed.setCookies);
 }
 
@@ -31,6 +31,7 @@ const NO_DOCS = "You need the OrkaChat-Dev group in OrkaAuth to open the Develop
 
 const PAGES: Record<string, (req: Request, deps: Deps) => Promise<Response>> = {
   "/": (req, deps) => signedIn(req, deps, homePage),
+  "/link": async (req, deps) => (deps.cfg.linked.length ? signedIn(req, deps, linkPage, "link") : new Response("Not found", { status: 404 })),
   "/faq": (req, deps) => signedIn(req, deps, faqPage, "faq"),
   "/docs": (req, deps) => signedIn(req, deps, (viewer) => (viewer.docs ? docsPage(viewer, new URL(deps.cfg.appUrl).origin) : null), "docs"),
 };

@@ -24,6 +24,7 @@ export interface Config extends DriveSettings {
   webhookSecret: string;
   clientId: string;
   appUrl: string;
+  linked: string[];
   secure: boolean;
   widgetOrigins: string[];
   ariaUrl: string;
@@ -83,6 +84,7 @@ export function loadConfig(env: AuthEnv, host = ""): Config {
     webhookSecret: env.ORKAAUTH_WEBHOOK_SECRET?.trim() ?? "",
     clientId: required(env, "APP_CLIENT_ID"),
     appUrl,
+    linked: urls.filter((url) => url !== appUrl).map((url) => new URL(url).origin),
     secure: appUrl.startsWith("https://"),
     widgetOrigins: (env.WIDGET_ORIGINS ?? "").split(/[\s,]+/).filter(Boolean).map((raw) => originOf("WIDGET_ORIGINS", raw)),
     ariaUrl: env.ARIA_URL?.trim() ? originOf("ARIA_URL", env.ARIA_URL.trim()) : "",

@@ -1,4 +1,4 @@
-import { accountNotice } from "./account.js";
+import { accountNotice, lockedNotice } from "./account.js";
 import { alertNotice } from "./alert-settings.js";
 import { browseChannels } from "./channels.js";
 import { countText, el, listNote, smallButton } from "./dom.js";
@@ -85,19 +85,10 @@ function start(user) {
     tell("started");
   }
 
-  const main = [warningNotice(store), accountNotice(store), alertNotice(true), list.node];
-  const locked = el(
-    "div",
-    { class: "notice" },
-    el("span", {}, "This browser can't read your messages yet. Confirm it's you to unlock them."),
-    el("a", { class: "ok-btn sm tonal", href: "/", target: "_blank", rel: "noopener" }, "Unlock"),
-  );
+  const main = [lockedNotice(store, { target: "_blank", rel: "noopener" }), warningNotice(store), accountNotice(store), alertNotice(true), list.node];
 
   function guard() {
-    const isLocked = !!store.account?.locked;
-    locked.hidden = !isLocked;
-    list.node.hidden = isLocked;
-    gear.hidden = isLocked;
+    gear.hidden = !!store.account?.locked;
   }
 
   function closeLeft() {
@@ -124,7 +115,7 @@ function start(user) {
   const watching = [count, closeLeft, guard, end].map((listener) => store.subscribe(listener));
   count();
   guard();
-  body.replaceChildren(connectionStatus(store), locked, ...main);
+  body.replaceChildren(connectionStatus(store), ...main);
 }
 
 async function signIn() {

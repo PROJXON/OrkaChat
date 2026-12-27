@@ -2,11 +2,15 @@ import { explainer } from "../live.js";
 import { el, errorLine, icon, showError } from "./dom.js";
 import { tagFile } from "./drive.js";
 import { openEditor } from "./editor.js";
+import { pickEmoji } from "./emoji-picker.js";
 import { ACCEPTED, fileChips, pickProblem, toDrafts } from "./files.js";
 import { openMentions } from "./mentions.js";
+import { openMarkdownBox } from "./markdown-box.js";
 import { excerptOf, personName } from "./message-view.js";
+import { joinMarkdown, splitMarkdown } from "./rich.js";
 
 const MAX_CHARS = 8000;
+const MAX_MARKDOWN_BYTES = 22_000;
 const MAX_MENTIONS = 50;
 const BLANK = { text: "", format: [] };
 
@@ -37,8 +41,11 @@ export function openComposer(store, chat, name, onSent) {
   const picker = el("input", { type: "file", multiple: true, accept: ACCEPTED, hidden: true, change: onPick });
   const attach = el("button", { type: "button", class: "iconbtn", "aria-label": "Attach files", "data-tip": "Attach files", click: () => picker.click() }, icon("attach"));
   const tag = el("button", { type: "button", class: "iconbtn", "aria-label": "Tag a Drive file or folder", "data-tip": "Tag a Drive file or folder", click: () => tagFile(node, addLink) }, icon("folder"));
+  const emoji = el("button", { type: "button", class: "iconbtn", "aria-label": "Emoji", "aria-haspopup": "true", "data-tip": "Emoji", pointerdown: (e) => e.preventDefault(), click: () => pickEmoji(node, emoji, addEmoji) }, icon("emoji"));
+  const box = openMarkdownBox({ onInput, onClose: () => editor.focus(), onError: (text) => fail(text) });
+  editor.toolbar.append(emoji, box.button, attach, tag);
   const chips = el("div", { class: "files", role: "group", "aria-label": "Attached files", hidden: true });
-  const form = el("form", { class: "composer", submit: onSubmit }, editor.toolbar, attach, picker, tag, editor.input, sendButton);
+  const form = el("form", { class: "composer", submit: onSubmit }, editor.toolbar, box.node, picker, editor.input, sendButton);
   const bannerTitle = el("b");
   const bannerText = el("span", { class: "quote-text" });
   const banner = el("div", { class: "composing", hidden: true }, el("div", {}, bannerTitle, bannerText), el("button", { type: "button", class: "iconbtn", "aria-label": "Cancel", "data-tip": "Cancel", click: cancel }, icon("close")));
@@ -47,7 +54,9 @@ export function openComposer(store, chat, name, onSent) {
 
   const fail = (text) => showError(problem, text);
 
-  const isEmpty = () => !editor.read().text && !(editing ?? chat).files.length;
+  const read = () => joinMarkdown(editor.read(), box.read());
+
+  const isEmpty = () => !read().text &&!(editing ?? chat).files.length;
 
   function onPick() {
     const picked = [...picker.files];
@@ -67,6 +76,25 @@ export function openComposer(store, chat, name, onSent) {
     editor.insert(`${gap}${link} `);
   }
 
+  function addEmoji(picked) {
+    if (saving) return;
+    editor.focus();
+    editor.insert(picked);
+  }
+
+  function lock(on) {
+    editor.lock(on);
+    box.lock(on);
+    emoji.disabled = on;
+  }
+
+  function lengthProblem() {
+    const content = read();
+    if (box.read()) return new TextEncoder().encode(JSON.stringify(content)).length > MAX_MARKDOWN_BYTES ? "That Markdown is too long for one message. Shorten it, or send it in parts." : "";
+    const extra = content.text.length - MAX_CHARS;
+    return extra > 0 ? `That's ${extra} characters too long. Shorten it, or send it in parts.` : "";
+  }
+
   function dropFile(file) {
     chat.files = chat.files.filter((f) => f !== file);
     fail("");
@@ -79,13 +107,15 @@ export function openComposer(store, chat, name, onSent) {
   }
 
   function write(content) {
-    editor.write(content);
+    const { typed, markdown } = splitMarkdown(content);
+    editor.write(typed);
+    box.write(markdown);
     checkSend();
   }
 
   function onInput() {
     if (!editing) {
-      chat.draft = editor.read();
+      chat.draft = read();
       if (chat.draft.text) store.tellTyping(chat.id);
     }
     fail("");
@@ -111,7 +141,7 @@ export function openComposer(store, chat, name, onSent) {
   }
 
   function contentOf({ mentions, reply_to, files }) {
-    const { text, format } = editor.read();
+    const { text, format } = read();
     const named = [...new Map(mentions.map((m) => [m.id, m])).values()].filter((m) => text.includes(`@${m.name}`));
     return { text, format, reply_to, mentions: named.slice(0, MAX_MENTIONS), files };
   }
@@ -120,9 +150,9 @@ export function openComposer(store, chat, name, onSent) {
     e.preventDefault();
     if (saving || isEmpty()) return;
     mentions.close();
-    const { length } = editor.read().text;
-    fail(length > MAX_CHARS ? `That's ${length - MAX_CHARS} characters too long. Shorten it, or send it in parts.` : "");
-    if (length > MAX_CHARS) return;
+    const tooLong = lengthProblem();
+    fail(tooLong);
+    if (tooLong) return;
     if (editing) return save();
     const content = contentOf({ mentions: chat.mentions, reply_to: chat.reply, files: chat.files });
     Object.assign(chat, { draft: BLANK, reply: null, mentions: [], files: [] });
@@ -136,19 +166,19 @@ export function openComposer(store, chat, name, onSent) {
     const content = contentOf(editing);
     if (content.text === editing.text && JSON.stringify(content.format) === JSON.stringify(editing.format)) return cancel();
     saving = true;
-    editor.lock(true);
+    lock(true);
     checkSend();
     try {
       await store.edit(chat.id, editing.id, content);
       saving = false;
-      editor.lock(false);
+      lock(false);
       cancel();
     } catch (err) {
       console.error("could not edit a message:", err);
       fail(problemOf(err));
     }
     saving = false;
-    editor.lock(false);
+    lock(false);
     checkSend();
   }
 

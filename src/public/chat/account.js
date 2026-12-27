@@ -68,6 +68,21 @@ function approveDialog(store) {
   });
 }
 
+export function lockedNotice(store, link = {}) {
+  const node = el(
+    "div",
+    { class: "notice", role: "status", hidden: true },
+    el("span", {}, "This browser can't read your encrypted messages yet. Chats that aren't encrypted still work."),
+    el("a", { class: "ok-btn sm tonal", href: "/#/unlock", ...link }, "Unlock"),
+  );
+  const render = () => {
+    node.hidden = !store.account?.locked;
+  };
+  store.subscribe(render);
+  render();
+  return node;
+}
+
 export function accountNotice(store) {
   const node = el("div", { class: "notice", role: "status", hidden: true });
   let shown = "";

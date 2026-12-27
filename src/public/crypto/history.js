@@ -132,6 +132,20 @@ export function openHistory(userId, { vault, withEngine, sign, deviceId }) {
     } else slot.low = bottom;
   }
 
+  async function askWith(extra) {
+    const code = [...random(CODE_CHARS)].map((n) => ALPHABET[n % ALPHABET.length]).join("");
+    const { proof, key } = await splitCode(code, deviceId);
+    await post("ask", { code_check: proof, ...extra });
+    asking = { key };
+    return code;
+  }
+
+  async function grantTo(target, { proof, key }, extra) {
+    await flush();
+    const grant = await seal(key, grantContext(target), await vault.get("history"));
+    await withEngine((ctx) => postSigned(ctx, "approve", { target, code_check: proof, grant, ...extra }));
+  }
+
   return {
     deviceId,
     flush,
@@ -175,23 +189,19 @@ export function openHistory(userId, { vault, withEngine, sign, deviceId }) {
       await withEngine((ctx) => postSigned(ctx, "pin", { history_id: own.id, salt, wrapped, proof, share }));
     },
 
-    async ask() {
-      const code = [...random(CODE_CHARS)].map((n) => ALPHABET[n % ALPHABET.length]).join("");
-      const { proof, key } = await splitCode(code, deviceId);
-      await post("ask", { code_check: proof });
-      asking = { key };
-      return code.match(/.{4}/g).join(" ");
-    },
+    ask: async () => (await askWith()).match(/.{4}/g).join(" "),
+
+    askLinked: async () => ({ target: deviceId, code: await askWith({ linked: true }) }),
+
+    approveLinked: async (target, code) => grantTo(target, await splitCode(code, target), { linked: true }),
 
     async approve(asks, typed) {
       const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (code.length !== CODE_CHARS) return false;
       for (const { id: target, code_check } of asks) {
-        const { proof, key } = await splitCode(code, target);
-        if (proof !== code_check) continue;
-        await flush();
-        const grant = await seal(key, grantContext(target), await vault.get("history"));
-        await withEngine((ctx) => postSigned(ctx, "approve", { target, code_check, grant }));
+        const parts = await splitCode(code, target);
+        if (parts.proof !== code_check) continue;
+        await grantTo(target, parts);
         return true;
       }
       return false;

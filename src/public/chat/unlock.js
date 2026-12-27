@@ -2,6 +2,7 @@ import { codeOf } from "../live.js";
 import { pinInput } from "./account.js";
 import { formDialog } from "./dialogs.js";
 import { el, errorLine, showError } from "./dom.js";
+import { linkRow } from "./unlock-link.js";
 
 const card = (title, ...children) => el("div", { class: "ok-card fields" }, el("h2", {}, title), ...children);
 const triesText = (tries) => `${tries} ${tries === 1 ? "try" : "tries"} left before the PIN is locked.`;
@@ -28,7 +29,8 @@ function freshDialog(store) {
   });
 }
 
-export function unlockView(store, unconfirmed) {
+export function unlockView(store, unconfirmed, linked) {
+  const linkCard = linked.length ? card("Already unlocked in this browser?", ...linked.map((origin) => linkRow(store, origin))) : null;
   const node = el("section", { class: "page-in", "aria-label": "Unlock your messages" });
   let shown = "";
   let code = null;
@@ -127,7 +129,7 @@ export function unlockView(store, unconfirmed) {
           card("No PIN and no other device?", el("p", {}, "Start fresh. Your old messages can't be read here any more."), el("div", {}, el("button", { type: "button", class: "ok-btn danger", click: () => freshDialog(store) }, "Start fresh"))),
         ]
       : confirmStep();
-    node.replaceChildren(el("h1", {}, "Unlock your messages"), ...steps.filter(Boolean));
+    node.replaceChildren(el("h1", {}, "Unlock your messages"), ...[linkCard, ...steps].filter(Boolean));
   }
 
   const unsubscribe = store.subscribe(render);

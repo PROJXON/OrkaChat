@@ -14,7 +14,8 @@
 | Manage members | dialog, people button, 3 dots menu or chat settings | Groups and channels: who has access, add, remove, change roles; moderators also mute and ban; admins also change who can join. View members for everyone else |
 | Channels | `/#/channels`; a dialog in the widget | Search channels the person may join, with icon and description: join, open, leave |
 | Admin | `/#/admin`, owners and admins only | One card per section; reports: review and act; limits: who is suspended, banned or muted, lift; actions taken: the admin log; people: sync from OrkaAuth now; channels: create, edit name, description, icon and who can join, archive, restore; Drive folders: add, who can see files, remove, flag for folders OrkaChat can't open |
-| Unlock | `/`, on a locked device | Confirm with a code, then PIN, another device or start fresh |
+| Unlock | `/#/unlock`, on a locked device | Unlock from OrkaChat's other address, or confirm with a code, then PIN, another device or start fresh |
+| Link | `/link`, small window opened by Unlock | Approves the other address, then closes |
 | Docked bar | `/widget`, inside an Orka app | Unread count, conversation list, new conversation, settings, conversation windows |
 | FAQs | `/faq`, Help in the side panel | Answers for everyone signed in, on locked devices too |
 | Developer docs | `/docs`, Help in the side panel | How to add team chat to an app; only for Dev, admins and owners |
@@ -24,7 +25,9 @@
 - Signed out elsewhere, access lost or suspended: an open page or widget switches to the same message screen without a reload, with Sign in if signed out. The widget also closes its conversation windows.
 - Docked bar: Team chat button -> open list <-> collapsed bar -> closed. State is kept between the app's pages. Opening Aria collapses it, and the reverse.
 - Conversation windows: choose a conversation in the bar -> window beside it <-> minimized -> closed, or open the same chat on the full page. The newest sits next to the bar; ones that don't fit stay hidden until there is room. With no room beside the bar, one window takes the bar's place (full screen on phones) and minimizing goes back to the list. Closing the bar closes the windows.
-- First use: chat works at once; the full page offers to set a recovery PIN (Not now is allowed), and a notice stays above the list until it is set.
+- First use: chat works at once; the full page offers to set a recovery PIN (Not now is allowed), and a notice stays above the list until it is set. New direct and group chats start unencrypted, marked "Not encrypted", until everyone in them has a PIN. Turning encryption on without a PIN asks for one first.
+- Locked device: a notice above the list links to Unlock. Unencrypted chats work; encrypted ones can't be read or written.
+- Other address, same browser: Unlock -> Unlock from the other address -> small window -> Home. No code or PIN.
 - New device: Unlock -> OrkaAuth code -> recovery PIN, or a code typed on an old device (Review in its notice), or start fresh -> Home. The docked bar only links to the full page.
 - Remove a device: Settings -> Your devices -> Remove -> confirm. That device goes to Unlock.
 - Verify a person: lock button, or Verify in the key change alert -> compare the code by voice or in person -> The codes match. The lock becomes a shield until the person adds a device.
@@ -46,6 +49,7 @@
 - Block a person: 3 dots or chat settings in a direct chat -> Block -> confirm. A note replaces the message box until they are unblocked. The other person only sees "Not sent."
 - Message actions: hover, keyboard focus or a tap on a message shows React, Reply and More.
 - Format text: buttons above the text or shortcuts; it looks formatted while typing. Enter sends, Shift+Enter starts a new line or list item.
+- Send Markdown: .md button -> paste text or a .md file in the box -> send. It shows formatted once sent, below anything typed in the message box; editing brings the raw Markdown back. Enter in the box starts a new line. Previews, quotes and alerts show it raw.
 - Reply: Reply icon -> send. Choosing the quote goes to the original, loading older messages if needed.
 - Search: type in the list's search box -> matching conversations, then messages, newest first -> choose one to open it at that message. If any chat has had encryption off, Search unencrypted messages adds those to the same list; only that button sends the words to the server.
 - Tag a Drive file or folder: type @ and its name, or use the folder button in the message box, every chat -> choose -> its link is added to the text. Tagged and pasted links show a card with name, type, owner and Open to people who can see the file; others see only the link.
